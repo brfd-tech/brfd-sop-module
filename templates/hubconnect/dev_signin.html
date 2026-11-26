@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Sign in | BRFD SOPs{% endblock %}
+{% block content %}
+<div class="card" style="max-width:640px;margin:0 auto">
+  <p class="eyebrow">Local development only</p>
+  <h1>Choose a test person</h1>
+  <p class="muted">This page exists only when the module runs on a developer's computer with DEBUG on. The real sign-in goes through the BRFD Hub. The people below are fictional.</p>
+  {% if people %}
+  <form method="post" class="stack" style="gap:12px">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ next }}">
+    <div class="field"><label for="emp">Person</label>
+      <select name="employee_id" id="emp">{% for p in people %}<option value="{{ p.employee_id }}">{{ p.full_name }} · {{ p.rank }}{% if p.station %} · Station {{ p.station }}{% endif %}</option>{% endfor %}</select>
+    </div>
+    <button class="btn btn-red btn-lg" type="submit">Sign in as this person</button>
+  </form>
+  {% else %}
+  <p>No test people yet. Run <code>python manage.py seed_demo</code> in the terminal first.</p>
+  {% endif %}
+</div>
+{% endblock %}

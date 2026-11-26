@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Search words | BRFD SOPs{% endblock %}
+{% block content %}
+<div class="stack" style="max-width:720px;margin:0 auto">
+  <div><p class="eyebrow">Admin</p><h1 style="font-size:2rem">Search words</h1></div>
+  {% include "sop/_manage_nav.html" %}
+  <form class="card" method="post">{% csrf_token %}
+    <p class="muted">Words that mean the same thing, so a search for one finds the other. One line each, like:</p>
+    <pre style="background:var(--paper);padding:10px 12px;border-radius:10px;margin:0 0 16px">RIC = rapid intervention crew, rapid intervention
+SCBA = self contained breathing apparatus</pre>
+    <div class="field"><label for="entries">Entries</label><textarea id="entries" name="entries" style="min-height:220px">{{ entries }}</textarea></div>
+    <button class="btn btn-red btn-lg" type="submit">Save</button>
+  </form>
+</div>
+{% endblock %}

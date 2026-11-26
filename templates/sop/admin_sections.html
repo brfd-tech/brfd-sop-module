@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Section names | BRFD SOPs{% endblock %}
+{% block content %}
+<div class="stack" style="max-width:720px;margin:0 auto">
+  <div><p class="eyebrow">Admin</p><h1 style="font-size:2rem">Section names</h1></div>
+  {% include "sop/_manage_nav.html" %}
+  <form class="card" method="post">{% csrf_token %}
+    <p class="muted">Sections keep their numbers. Type the real name for each one. Leave a name empty to show "Section N".</p>
+    {% for s in sections %}<div class="field"><label for="name_{{ s.number }}">Section {{ s.number }}</label><input type="text" id="name_{{ s.number }}" name="name_{{ s.number }}" value="{{ s.name }}" maxlength="120"></div>{% endfor %}
+    <button class="btn btn-red btn-lg" type="submit">Save names</button>
+  </form>
+</div>
+{% endblock %}

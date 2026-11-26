@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Signed | BRFD SOPs{% endblock %}
+{% block content %}
+<div class="stack" style="max-width:640px;margin:0 auto">
+  <section class="tile hero topred" style="text-align:center">
+    <div style="width:72px;height:72px;border-radius:50%;background:var(--green);margin:0 auto 12px;display:flex;align-items:center;justify-content:center"><svg class="icon" style="width:40px;height:40px;stroke-width:2.5" aria-hidden="true"><use href="#i-check"/></svg></div>
+    <h1 style="font-size:2rem">Signed</h1>
+    <p style="margin-top:8px"><strong style="color:var(--white)">SOP {{ signoff.version.sop.number }} {{ signoff.version.title }}, Version {{ signoff.version.number }}</strong></p>
+  </section>
+  <section class="card"><p class="eyebrow">Recorded</p>
+    <p style="margin:0"><strong>{{ signoff.name }}</strong> · {{ signoff.signed_at|date:"M j, Y" }} at {{ signoff.signed_at|time:"g:i A" }}</p>
+    <p class="muted" style="margin:4px 0 0">Your sign-off is saved to your record.</p></section>
+  {% if next_item %}<a class="btn btn-red btn-lg" href="{% url 'sop_detail' number=next_item.version.sop.number %}">Next SOP ({{ left }} left) <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>{% endif %}
+  <a class="btn btn-outline" href="{% url 'home' %}">Back to home</a>
+</div>
+{% endblock %}

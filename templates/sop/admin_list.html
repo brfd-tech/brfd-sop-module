@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Manage SOPs | BRFD SOPs{% endblock %}
+{% block content %}
+<div class="stack">
+  <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap">
+    <div><p class="eyebrow">Admin</p><h1 style="font-size:2rem">SOPs</h1></div>
+    <div class="toolbar">
+      <a class="btn btn-outline" href="{% url 'admin_import' %}"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg> Import files</a>
+      <a class="btn btn-red" href="{% url 'admin_new' %}"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg> New SOP</a>
+    </div>
+  </div>
+  {% include "sop/_manage_nav.html" %}
+  <form class="toolbar" method="get">
+    <div class="search-field" style="min-height:46px;flex:1;max-width:420px;box-shadow:none;border:1px solid var(--line)"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><label class="sr-only" for="q">Search</label><input id="q" name="q" value="{{ q }}" placeholder="Search by title or number"></div>
+    <select name="status" class="input" style="width:auto" onchange="this.form.submit()" aria-label="Status">
+      <option value="">All statuses</option><option value="draft" {% if status == 'draft' %}selected{% endif %}>Draft</option><option value="published" {% if status == 'published' %}selected{% endif %}>Published</option><option value="retired" {% if status == 'retired' %}selected{% endif %}>Retired</option>
+    </select>
+    <button class="btn btn-outline" type="submit">Filter</button>
+  </form>
+  <section class="card table-card"><div class="table-wrap"><table class="table">
+    <thead><tr><th>Number</th><th>Title</th><th>Version</th><th>Status</th><th>Sign-off</th><th>Updated</th><th></th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+    <tr>
+      <td>{{ r.sop.number }}</td>
+      <td><a class="title" href="{% url 'admin_edit' sop_id=r.sop.pk %}">{{ r.sop.title }}</a></td>
+      <td>{% if r.version %}v{{ r.version.number }}{% else %}-{% endif %}{% if r.draft and r.version %} <span class="pill pill-gray">v{{ r.draft.number }} draft</span>{% endif %}</td>
+      <td>{% if r.sop.status == 'published' %}<span class="pill pill-green">Published</span>{% elif r.sop.status == 'retired' %}<span class="pill pill-gray">Retired</span>{% else %}<span class="pill pill-gray">Draft</span>{% endif %}</td>
+      <td>{% if r.needs_signoff %}<span class="pill pill-orange">Required</span>{% else %}None{% endif %}</td>
+      <td>{{ r.sop.updated|date:"M j" }}</td>
+      <td style="text-align:right"><a style="font:700 .9375rem var(--head)" href="{% url 'admin_edit' sop_id=r.sop.pk %}">Edit</a></td>
+    </tr>
+    {% empty %}<tr><td colspan="7" class="muted" style="padding:24px">No SOPs yet. Use "New SOP" or "Import files".</td></tr>{% endfor %}
+    </tbody></table></div></section>
+  <section class="card" style="display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap">
+    <div><p class="eyebrow" style="margin-bottom:4px">Roster</p>
+      <span class="muted">{{ people_count }} people in the local copy.{% if sync %} Last update from the Hub: {{ sync.started|date:"M j, g:i A" }}.{% else %} Never updated from the Hub.{% endif %}</span></div>
+    <form method="post" action="{% url 'roster_refresh' %}">{% csrf_token %}<input type="hidden" name="next" value="{% url 'admin_sops' %}"><button class="btn btn-outline" type="submit">Update roster from Hub</button></form>
+  </section>
+</div>
+{% endblock %}

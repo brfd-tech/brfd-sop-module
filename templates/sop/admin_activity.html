@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Activity | BRFD SOPs{% endblock %}
+{% block content %}
+<div class="stack">
+  <div><p class="eyebrow">Admin</p><h1 style="font-size:2rem">Activity</h1></div>
+  {% include "sop/_manage_nav.html" %}
+  <section class="card table-card"><div class="table-wrap"><table class="table"><thead><tr><th>When</th><th>Who</th><th>What</th><th>Item</th><th>Detail</th></tr></thead><tbody>
+    {% for e in entries %}<tr><td>{{ e.when|date:"M j, Y g:i A" }}</td><td>{{ e.actor_name|default:"System" }}</td><td><span class="pill pill-gray">{{ e.action }}</span></td><td>{{ e.target }}</td><td class="muted">{{ e.detail }}</td></tr>
+    {% empty %}<tr><td colspan="5" class="muted" style="padding:24px">Nothing yet.</td></tr>{% endfor %}
+  </tbody></table></div></section>
+  <p class="muted">The latest 200 entries. This log is a plain record of who did what. It is not the tamper-resistant audit chain from the earlier prototype.</p>
+</div>
+{% endblock %}

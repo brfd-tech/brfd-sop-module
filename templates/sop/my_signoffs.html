@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}My sign-offs | BRFD SOPs{% endblock %}
+{% block content %}
+<div class="stack">
+  <h1 style="font-size:2rem">My sign-offs</h1>
+  <div class="row">
+    <div class="grow stack">
+      {% for p in packages %}
+      <section class="tile topred" aria-label="{{ p.package.name }}">
+        <p class="eyebrow">{{ p.package.name }}</p>
+        <h2 style="font-size:1.375rem;font-weight:900">{% if p.progress.all_signed %}You signed all {{ p.progress.total }} SOPs{% else %}Sign off once for all {{ p.progress.total }} SOPs{% endif %}</h2>
+        <p style="margin:8px 0 16px">{{ p.package.description|default:"Open each SOP and read it. When all are read, one confirmation covers the package." }}</p>
+        <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="{{ p.progress.total }}" aria-valuenow="{{ p.progress.read }}"><span style="width:{% widthratio p.progress.read p.progress.total 100 %}%"></span></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;gap:12px">
+          <strong style="color:var(--white)">{{ p.progress.read }} of {{ p.progress.total }} read</strong>
+          {% if not p.progress.all_signed %}<a class="btn btn-red" href="{% url 'package_detail' pk=p.package.pk %}">{% if p.progress.all_read %}Confirm{% else %}Continue reading{% endif %} <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>{% endif %}
+        </div>
+      </section>
+      {% endfor %}
+    </div>
+    <section class="card side" aria-labelledby="rec"><h2 class="eyebrow" id="rec">Your record</h2>
+      <div class="list-row" style="border:0"><span class="grow">To sign</span><strong style="font:900 1.375rem var(--head);color:var(--orange)">{{ open_items.count }}</strong></div>
+      <div class="list-row"><span class="grow">Signed</span><strong style="font:900 1.375rem var(--head);color:var(--green)">{{ signed_items.count }}</strong></div>
+    </section>
+  </div>
+  <div class="toolbar">
+    <a class="pill {% if tab == 'to_sign' %}pill-navy{% else %}pill-outline{% endif %}" style="padding:6px 12px;text-decoration:none" href="{% url 'my_signoffs' %}">To sign ({{ open_items.count }})</a>
+    <a class="pill {% if tab == 'signed' %}pill-navy{% else %}pill-outline{% endif %}" style="padding:6px 12px;text-decoration:none" href="{% url 'my_signoffs' %}?tab=signed">Signed ({{ signed_items.count }})</a>
+  </div>
+  <section class="card table-card"><div class="table-wrap">
+    {% if tab == 'to_sign' %}
+    <table class="table"><thead><tr><th>Number</th><th>Title</th><th>Due</th><th>Status</th><th></th></tr></thead><tbody>
+      {% for a in open_items %}
+      <tr><td>{{ a.version.sop.number }}</td><td><a class="title" href="{% url 'sop_detail' number=a.version.sop.number %}">{{ a.version.title }}</a></td>
+        <td>{% if a.due_date %}{{ a.due_date|date:"M j, Y" }}{% if a.due_date < today %} <span class="pill pill-solid-red">Overdue</span>{% endif %}{% else %}No due date{% endif %}</td>
+        <td><span class="pill pill-orange">Sign-off needed</span></td>
+        <td style="text-align:right"><a class="btn {% if forloop.first %}btn-red{% else %}btn-outline{% endif %}" href="{% url 'sop_detail' number=a.version.sop.number %}">Read and sign <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a></td></tr>
+      {% empty %}<tr><td colspan="5" class="muted" style="padding:24px">Nothing is waiting for your sign-off.</td></tr>{% endfor %}
+    </tbody></table>
+    {% else %}
+    <table class="table"><thead><tr><th>Number</th><th>Title</th><th>Version</th><th>Signed</th></tr></thead><tbody>
+      {% for s in signed_items %}
+      <tr><td>{{ s.version.sop.number }}</td><td><a class="title" href="{% url 'sop_version' number=s.version.sop.number vnum=s.version.number %}">{{ s.version.title }}</a></td><td>v{{ s.version.number }}</td><td>{{ s.signed_at|date:"M j, Y" }} {{ s.signed_at|time:"g:i A" }}</td></tr>
+      {% empty %}<tr><td colspan="4" class="muted" style="padding:24px">You have not signed anything yet.</td></tr>{% endfor %}
+    </tbody></table>
+    {% endif %}
+  </div></section>
+</div>
+{% endblock %}
