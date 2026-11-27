@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Sign-in problem | BRFD SOPs{% endblock %}
+{% block content %}
+<div class="tile hero topred" style="max-width:720px;margin:0 auto">
+  <p class="eyebrow">BRFD SOPs</p>
+  <h1>We could not sign you in</h1>
+  <hr class="rule">
+  <p>{{ reason }}</p>
+  <a class="btn btn-red" href="{% url 'signin' %}">Try again</a>
+  <a class="btn" href="https://brfd-hub-test.onrender.com/">Go to the Hub</a>
+</div>
+{% endblock %}

@@ -1,0 +1,8 @@
+Django>=5.1,<6
+psycopg[binary]>=3.2
+gunicorn>=23
+whitenoise>=6.7
+Authlib>=1.3
+requests>=2.32
+cryptography>=43
+reportlab>=4.2

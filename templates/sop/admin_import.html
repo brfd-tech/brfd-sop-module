@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Import files | BRFD SOPs{% endblock %}
+{% block content %}
+<div class="stack" style="max-width:860px;margin:0 auto">
+  <div><p class="eyebrow">Admin</p><h1 style="font-size:2rem">Import files</h1></div>
+  {% include "sop/_manage_nav.html" %}
+  <form class="card" method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    <div class="field"><label for="section">Put these SOPs in</label>
+      <select name="section" id="section">{% for s in sections %}<option value="{{ s.number }}">{{ s.label }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="files">Files</label><input class="input" type="file" id="files" name="files" multiple accept=".docx,.html,.htm,.txt,.md">
+      <span class="help">Word (.docx), HTML, or plain text. Up to 40 files, 15 MB each. Each file becomes a draft SOP. Nothing is published until you review it and press Publish.</span></div>
+    <div class="banner gray" style="margin:0 0 16px">
+      <strong>Tip:</strong> if a file name starts with the old number, like <code>4.2.10 Rapid Intervention Crew.docx</code>, the number is saved as "Formerly 4.2.10" and the rest becomes the title.
+      PDF files cannot be read yet. Save them as Word files first, or paste the text into the editor.
+    </div>
+    <button class="btn btn-red btn-lg" type="submit">Import</button>
+  </form>
+
+  {% if results %}
+  <section class="card table-card"><div class="table-wrap"><table class="table"><thead><tr><th>New number</th><th>Title</th><th>File</th><th>Notes</th><th></th></tr></thead><tbody>
+    {% for r in results %}
+    <tr><td>{{ r.sop.number }}</td><td><a class="title" href="{% url 'admin_edit' sop_id=r.sop.pk %}">{{ r.sop.title }}</a>{% if r.old_number %}<br><span class="muted">Formerly {{ r.old_number }}</span>{% endif %}</td><td class="muted">{{ r.filename }}</td>
+      <td>{% for n in r.notes %}<span class="pill pill-orange">{{ n }}</span> {% empty %}<span class="pill pill-green">Imported</span>{% endfor %}</td>
+      <td style="text-align:right"><a class="btn btn-outline" href="{% url 'admin_edit' sop_id=r.sop.pk %}">Review</a></td></tr>
+    {% endfor %}
+  </tbody></table></div></section>
+  {% endif %}
+  {% if errors %}
+  <section class="card"><h2 class="eyebrow">Not imported</h2>
+    {% for e in errors %}<div class="list-row"><strong class="grow">{{ e.filename }}</strong><span class="pill pill-solid-red">Not imported</span></div><p class="muted" style="margin:0 0 8px">{{ e.message }}</p>{% endfor %}
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

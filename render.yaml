@@ -1,0 +1,29 @@
+# Render Blueprint for the BRFD SOP Module (test instance).
+# No secrets in this file. Values marked "sync: false" are typed into Render by the project owner.
+services:
+  - type: web
+    name: brfd-sop-test
+    runtime: python
+    plan: 0.5c-512mb   # Same smallest paid instance the Hub uses. Recommendation; confirm in Render before creating.
+    region: ohio       # Same region as the Hub, and as this module's own Neon project (AWS US East 2, Ohio).
+    buildCommand: ./build.sh
+    startCommand: gunicorn config.wsgi:application
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.3
+      - key: DJANGO_DEBUG
+        value: "False"
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DJANGO_BEHIND_PROXY
+        value: "True"
+      - key: DATABASE_URL
+        sync: false   # Connection string for this module's own Neon project (not the Hub's)
+      - key: HUB_URL
+        sync: false   # The Hub's address, no trailing slash
+      - key: HUB_API_TOKEN
+        sync: false   # From the Hub admin, shown once. Typed into Render by the project owner
+      - key: HUB_CLIENT_ID
+        sync: false   # From the Hub admin "Set up app sign-in"
+      - key: HUB_CLIENT_SECRET
+        sync: false   # From the Hub admin, shown once. Typed into Render by the project owner

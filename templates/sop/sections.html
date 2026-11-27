@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Sections | BRFD SOPs{% endblock %}
+{% block content %}
+<div class="stack">
+  <h1 style="font-size:2rem">Sections</h1>
+  {% for row in rows %}
+  <section class="card" aria-labelledby="s{{ row.section.number }}">
+    <h2 class="eyebrow" id="s{{ row.section.number }}">{{ row.section.label }}</h2>
+    {% for sop in row.sops %}
+    <div class="list-row"><span class="pill pill-red">{{ sop.number }}</span><a class="t grow" href="{% url 'sop_detail' number=sop.number %}">{{ sop.title }}</a>{% if sop.status == 'retired' %}<span class="pill pill-gray">Retired</span>{% endif %}</div>
+    {% empty %}<p class="muted" style="margin:0">No SOPs published in this section yet.</p>{% endfor %}
+  </section>
+  {% endfor %}
+</div>
+{% endblock %}

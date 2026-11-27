@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Packages | BRFD SOPs{% endblock %}
+{% block content %}
+<div class="stack" style="max-width:860px;margin:0 auto">
+  <div><p class="eyebrow">Admin</p><h1 style="font-size:2rem">Packages</h1></div>
+  {% include "sop/_manage_nav.html" %}
+  <p class="muted">A package is a set of SOPs that people sign off once, together, after opening each one. Use it for the starting set.</p>
+  <section class="card table-card"><div class="table-wrap"><table class="table"><thead><tr><th>Name</th><th>SOPs</th><th>Status</th><th></th></tr></thead><tbody>
+    {% for p in packages %}<tr><td><a class="title" href="{% url 'admin_package' pk=p.pk %}">{{ p.name }}</a></td><td>{{ p.items.count }}</td><td>{% if p.active %}<span class="pill pill-green">Active</span>{% else %}<span class="pill pill-gray">Off</span>{% endif %}</td><td style="text-align:right"><a class="btn btn-outline" href="{% url 'admin_package' pk=p.pk %}">Edit</a></td></tr>
+    {% empty %}<tr><td colspan="4" class="muted" style="padding:24px">No packages yet.</td></tr>{% endfor %}
+  </tbody></table></div></section>
+  <form class="card" method="post">{% csrf_token %}
+    <div class="field"><label for="name">New package name</label><input type="text" id="name" name="name" maxlength="120" placeholder="Starting package" required></div>
+    <button class="btn btn-red" type="submit">Create package</button>
+  </form>
+</div>
+{% endblock %}

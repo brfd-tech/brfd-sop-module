@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Sign-off report {{ version.sop.number }} | BRFD SOPs{% endblock %}
+{% block content %}
+<div class="stack">
+  <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap">
+    <div><p class="eyebrow">Admin</p><h1 style="font-size:2rem">Sign-off report</h1></div>
+    <div class="toolbar no-print">
+      <button class="btn btn-outline" type="button" data-print><svg class="icon" aria-hidden="true"><use href="#i-printer"/></svg> Print</button>
+      <a class="btn btn-red" href="?group={{ report.group_by }}&format=csv"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg> Export spreadsheet</a>
+    </div>
+  </div>
+  {% include "sop/_manage_nav.html" %}
+  <div class="toolbar"><span class="pill pill-navy" style="padding:6px 12px">SOP {{ version.sop.number }} {{ version.title }}, v{{ version.number }}</span>
+    <span class="muted">Group by:</span>
+    {% for g in groups %}<a class="pill {% if g == report.group_by %}pill-navy{% else %}pill-outline{% endif %}" style="padding:6px 12px;text-decoration:none" href="?group={{ g }}">{{ g|capfirst }}</a>{% endfor %}</div>
+  <div class="stats">
+    <section class="tile topred" style="padding:22px 24px"><p class="eyebrow">Signed</p><div class="stat">{{ report.signed }}</div><p style="margin:0">of {{ report.total }} asked</p></section>
+    <section class="tile topred" style="padding:22px 24px"><p class="eyebrow">Not yet</p><div class="stat">{{ report.not_yet }}</div><p style="margin:0">{% if version.due_date %}Due {{ version.due_date|date:"M j, Y" }}{% else %}No due date{% endif %}</p></section>
+    <section class="tile topred" style="padding:22px 24px"><p class="eyebrow">Overdue</p><div class="stat">{{ report.overdue }}</div><p style="margin:0">Past the due date</p></section>
+  </div>
+  <section class="card table-card"><div class="table-wrap"><table class="table"><thead><tr><th>{{ report.group_by|capfirst }}</th><th>Signed</th><th>Not yet</th><th>Overdue</th><th>Progress</th></tr></thead><tbody>
+    {% for r in report.rows %}<tr><td><strong>{{ r.group }}</strong></td><td>{{ r.signed }}</td><td>{{ r.not_yet }}</td><td {% if r.overdue %}style="color:var(--red);font-weight:700"{% endif %}>{{ r.overdue }}</td>
+      <td><div class="bar"><span style="width:{% widthratio r.signed r.total 100 %}%"></span></div></td></tr>
+    {% empty %}<tr><td colspan="5" class="muted" style="padding:24px">No one was asked to sign this version.</td></tr>{% endfor %}
+  </tbody></table></div></section>
+  {% if report.missing %}
+  <section class="card table-card"><div style="padding:20px 24px 0"><h2 class="eyebrow">Who is missing ({{ report.missing|length }})</h2></div><div class="table-wrap"><table class="table"><thead><tr><th>Name</th><th>Rank</th><th>Station</th><th>Shift</th><th>Due</th></tr></thead><tbody>
+    {% for m in report.missing %}<tr><td><strong>{% if m.person %}{{ m.person.full_name }}{% else %}{{ m.employee_id }}{% endif %}</strong></td><td>{{ m.person.rank }}</td><td>{{ m.person.station }}</td><td>{{ m.person.shift }}</td><td>{% if m.due_date %}{{ m.due_date|date:"M j" }}{% endif %}{% if m.overdue %} <span class="pill pill-solid-red">Overdue</span>{% endif %}</td></tr>{% endfor %}
+  </tbody></table></div></section>
+  {% endif %}
+  <p class="muted">People who are no longer active members are not counted unless they signed. Names come from the Hub roster copy.</p>
+</div>
+{% endblock %}

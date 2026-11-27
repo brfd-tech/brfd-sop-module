@@ -1,0 +1,52 @@
+{% load static %}<!doctype html>
+<html lang="en" data-size="0">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}BRFD SOPs{% endblock %}</title>
+  <script>try{var s=localStorage.getItem('sop-size');if(s){document.documentElement.setAttribute('data-size',s)}}catch(e){}</script>
+  <link rel="stylesheet" href="{% static 'sop/sop.css' %}">
+</head>
+<body>
+{% include "_icons.html" %}
+{% with name=request.resolver_match.url_name %}
+<header class="topbar no-print">
+  <div class="topbar-in">
+    <a class="brand" href="{% url 'home' %}">
+      <img src="{% static 'sop/brand/BRFD_Dark_Compact.svg' %}" alt="Baton Rouge Fire Department">
+      <span class="rule"></span><span class="word">SOPs</span>
+    </a>
+    {% if person %}
+    <div class="userbox">
+      <div class="sizer" role="group" aria-label="Text size">
+        <button type="button" data-size-step="-1" aria-label="Smaller text">A-</button>
+        <button type="button" data-size-step="1" aria-label="Larger text">A+</button>
+      </div>
+      <div class="who"><strong>{{ person.display_name }}</strong><span>{% if person.rank %}{{ person.rank }}{% endif %}{% if person.station %} · Station {{ person.station }}{% endif %}{% if person.shift %} · {{ person.shift }}{% endif %}</span></div>
+      <span class="avatar" aria-hidden="true">{{ person.initials }}</span>
+      <form method="post" action="{% url 'signout' %}" class="inline-form">{% csrf_token %}<button class="btn btn-ghost" style="min-height:38px" type="submit">Sign out</button></form>
+    </div>
+    {% endif %}
+  </div>
+</header>
+{% if person %}
+<nav class="nav-strip no-print" aria-label="Main">
+  <div class="nav-in">
+    <a class="tab" href="{% url 'home' %}" {% if name == 'home' %}aria-current="page"{% endif %}>Home</a>
+    <a class="tab" href="{% url 'search' %}" {% if name == 'search' or name == 'sop_detail' or name == 'sop_version' %}aria-current="page"{% endif %}>Search</a>
+    <a class="tab" href="{% url 'my_signoffs' %}" {% if name == 'my_signoffs' or name == 'signed' or name == 'package_detail' %}aria-current="page"{% endif %}>My sign-offs{% if open_signoff_count %} <span class="count">{{ open_signoff_count }}</span>{% endif %}</a>
+    <a class="tab" href="{% url 'sections' %}" {% if name == 'sections' or name == 'section_detail' %}aria-current="page"{% endif %}>Sections</a>
+    {% if is_admin %}<a class="tab" href="{% url 'admin_sops' %}" {% if name|slice:":6" == 'admin_' %}aria-current="page"{% endif %}>Manage</a>{% endif %}
+  </div>
+</nav>
+{% endif %}
+{% endwith %}
+<main class="page">
+  {% for m in messages %}<div class="flash {{ m.level_tag }}" role="status">{{ m }}</div>{% endfor %}
+  {% block content %}{% endblock %}
+</main>
+<footer class="footer no-print">Baton Rouge Fire Department</footer>
+<script src="{% static 'sop/js/app.js' %}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>
