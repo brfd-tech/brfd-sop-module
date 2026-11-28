@@ -36,6 +36,11 @@ def _lines(value):
     return [p.strip() for p in (value or "").replace(",", "\n").splitlines() if p.strip()]
 
 
+MAX_IMPORT_FILES = 250
+IMPORT_LABELS = [("created", "new drafts"), ("new-version", "new draft versions of published SOGs"),
+                 ("draft-updated", "drafts updated"), ("unchanged", "unchanged"), ("skipped", "skipped")]
+
+
 def _viewable_sop(number):
     sop = get_object_or_404(Sop, number=number)
     if not sop.is_viewable or sop.published_version is None:
@@ -307,29 +312,39 @@ def admin_edit(request, sop_id):
 
 @administrator_required
 def admin_import(request):
-    """Upload one or more Word, HTML or text files. Each becomes a draft SOG to review and publish."""
-    results, errors = [], []
+    """Upload Word, HTML or text files, or a whole folder. Each new file becomes a draft SOG to review and publish.
+
+    The section is read from each file's number (4.2.10 goes to Section 4) unless one is chosen. Files are
+    imported in old-number order. Running it again with the same files does not duplicate anything: a file
+    whose old number already exists updates that SOG (see services.import_upload).
+    """
+    results, errors, summary = [], [], {}
     sections = Section.objects.all()
     if request.method == "POST":
-        section = Section.objects.filter(number=request.POST.get("section", "")).first()
-        files = request.FILES.getlist("files")
-        if section is None:
+        choice = request.POST.get("section", "auto")
+        section = None if choice == "auto" else Section.objects.filter(number=choice).first()
+        files = [f for f in request.FILES.getlist("files") if not f.name.rsplit("/", 1)[-1].startswith(".")]
+        if choice != "auto" and section is None:
             messages.error(request, "Choose a section.")
         elif not files:
             messages.error(request, "Choose at least one file.")
-        elif len(files) > 40:
-            messages.error(request, "Upload 40 files or fewer at a time.")
+        elif len(files) > MAX_IMPORT_FILES:
+            messages.error(request, f"Upload {MAX_IMPORT_FILES} files or fewer at a time.")
         else:
             # New numbers are handed out in import order, so follow the old numbers (2.1.2 before 2.1.10).
             for f in sorted(files, key=lambda upload: fileimport.import_order_key(upload.name)):
                 try:
                     results.append(services.import_upload(request.person, section, f))
                 except RuleError as error:
-                    errors.append({"filename": f.name, "message": str(error)})
+                    errors.append({"filename": f.name.rsplit("/", 1)[-1], "message": str(error)})
+            for r in results:
+                summary[r["action"]] = summary.get(r["action"], 0) + 1
             if results:
-                messages.success(request, f"Imported {len(results)} file{'s' if len(results) != 1 else ''} as drafts. "
-                                          "Review each one, then publish.")
-    return render(request, "sop/admin_import.html", {"sections": sections, "results": results, "errors": errors})
+                bits = [f"{summary[k]} {label}" for k, label in IMPORT_LABELS if summary.get(k)]
+                messages.success(request, "Import finished: " + ", ".join(bits) + ". Nothing is published. "
+                                          "Review each draft, then publish.")
+    return render(request, "sop/admin_import.html", {"sections": sections, "results": results, "errors": errors,
+                                                      "summary": summary, "max_files": MAX_IMPORT_FILES})
 
 
 @administrator_required

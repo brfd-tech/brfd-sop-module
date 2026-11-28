@@ -399,18 +399,59 @@ def convert_upload(uploaded):
 
 
 def import_upload(actor, section, uploaded):
-    """Create a draft SOG from one uploaded file. Nothing is published. Returns a result dict.
+    """Import one uploaded file. Nothing is published. Safe to run again with the same files.
 
-    A leading number in the file name ("4.2.10 Rapid Intervention Crew.docx") becomes the "Formerly" number.
+    A leading number in the file name ("4.2.10 Rapid Intervention Crew.docx") is the "Formerly" number.
+    - If no SOG has that old number: create a new draft SOG. `section` may be None, and then the
+      section is the first part of the old number (4.2.10 goes to Section 4).
+    - If a SOG already has that old number, nothing is duplicated:
+        draft exists and text differs  -> the draft's text is replaced ("draft-updated")
+        published and text differs     -> a new draft version is opened with the new text ("new-version")
+        text is the same               -> nothing changes ("unchanged")
+        retired                        -> nothing changes ("skipped")
+    Returns a result dict with an `action` and the SOG.
     """
     name, converted = convert_upload(uploaded)
     old_number, name_title = fileimport.split_filename(name)
     title = (converted.title or name_title).strip()[:200]
+    new_body = text.sanitize(converted.html)
+    result = {"filename": name, "notes": converted.notes, "old_number": old_number}
+
+    existing = OldNumber.objects.select_related("sop").filter(number=old_number).first() if old_number else None
+    if existing:
+        sop = existing.sop
+        result["sop"] = sop
+        if sop.status == Sop.RETIRED:
+            return {**result, "action": "skipped", "notes": result["notes"] + ["This SOG is retired. Nothing changed."]}
+        draft, published = sop.draft_version, sop.published_version
+        if draft:
+            if text.sanitize(draft.body) == new_body:
+                return {**result, "action": "unchanged"}
+            save_draft(actor, draft, title=draft.title, body=new_body, effective_date=draft.effective_date,
+                       change_note=draft.change_note, requires_signoff=draft.requires_signoff,
+                       audience=draft.audience, due_date=draft.due_date)
+            log_activity(actor, "file-imported", sop.number, f"{name} into draft v{draft.number}")
+            return {**result, "action": "draft-updated"}
+        if published:
+            if text.sanitize(published.body) == new_body:
+                return {**result, "action": "unchanged"}
+            draft = start_revision(actor, sop)
+            save_draft(actor, draft, title=published.title, body=new_body, effective_date=published.effective_date,
+                       change_note="Updated from an imported file.")
+            log_activity(actor, "file-imported", sop.number, f"{name} as draft v{draft.number}")
+            return {**result, "action": "new-version"}
+
+    if section is None:
+        first = old_number.split(".")[0] if old_number else ""
+        section = Section.objects.filter(number=first).first() if first.isdigit() else None
+        if section is None:
+            raise RuleError("Could not tell the section: the file name has no number that starts with a section "
+                            "number. Choose a section and import this file by itself.")
     sop = create_sop(actor, section, title, old_numbers=[old_number] if old_number else [])
     draft = sop.draft_version
     save_draft(actor, draft, title=title, body=converted.html)
     log_activity(actor, "file-imported", sop.number, f"{name}")
-    return {"sop": sop, "filename": name, "notes": converted.notes, "old_number": old_number}
+    return {**result, "sop": sop, "action": "created"}
 
 
 def import_into_draft(actor, version, uploaded):

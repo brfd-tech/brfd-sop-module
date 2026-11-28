@@ -148,6 +148,9 @@ HUB_REDIRECT_URI = os.environ.get("HUB_REDIRECT_URI", "").strip()
 # against the Hub's rank list. Command grants nothing in v1; it is reserved for later.
 COMMAND_RANKS = env_list("SOP_COMMAND_RANKS", "Deputy Fire Chief,Chief of Operations,Chief of Administration,Fire Chief")
 
+# Importing a whole folder sends about 160 files in one request. Django's default limit is 100.
+DATA_UPLOAD_MAX_NUMBER_FILES = 300
+
 LOGIN_URL = "/signin/"
 SESSION_COOKIE_AGE = 12 * 60 * 60
 SESSION_COOKIE_SAMESITE = "Lax"

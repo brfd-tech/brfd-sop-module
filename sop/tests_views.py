@@ -232,6 +232,16 @@ class AdminFlowTests(TestCase):
         self.assertEqual(order, ["First", "Second", "Tenth", "Unnumbered"])
         self.assertEqual(by_number["2.1.1"], "4.1")
 
+    def test_whole_folder_import_detects_sections_orders_globally_and_is_repeatable(self):
+        files = lambda: [SimpleUploadedFile(n, b"Text for " + n.encode()) for n in
+                         ["5.1.1 Five.txt", "2.1.10 Ten.txt", "2.1.2 Two.txt", ".DS_Store"]]
+        self.client.post(reverse("admin_import"), {"section": "auto", "files": files()})
+        self.assertEqual(sorted(Sop.objects.values_list("number", flat=True)), ["2.1", "2.2", "5.1"])
+        self.assertEqual(Sop.objects.get(number="2.1").draft_version.title, "Two")
+        r = self.client.post(reverse("admin_import"), {"section": "auto", "files": files()})
+        self.assertEqual(Sop.objects.count(), 3)                  # nothing duplicated
+        self.assertContains(r, "3 unchanged")
+
     def test_load_text_from_file_into_draft(self):
         sop = services.create_sop(self.admin, section(4), "Mine")
         r = self.client.post(reverse("admin_edit", kwargs={"sop_id": sop.pk}),
