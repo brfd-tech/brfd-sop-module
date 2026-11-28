@@ -1,4 +1,4 @@
-"""The rules of the SOP module in one place. Views call these functions and never bend the rules themselves."""
+"""The rules of the SOG module in one place. Views call these functions and never bend the rules themselves."""
 import datetime
 import logging
 import re
@@ -39,7 +39,7 @@ def log_activity(actor, action, target="", detail=""):
 # ---------- numbering ----------
 
 def next_sequence(section):
-    """The next unused number in a section. Retired SOPs keep their number, so it is never reused."""
+    """The next unused number in a section. Retired SOGs keep their number, so it is never reused."""
     return (Sop.objects.filter(section=section).aggregate(m=Max("sequence"))["m"] or 0) + 1
 
 
@@ -120,9 +120,9 @@ def start_revision(actor, sop):
     """Open a draft of the next version, copying the current text. Returns the draft."""
     current = sop.published_version
     if current is None:
-        raise RuleError("Only a published SOP can be revised.")
+        raise RuleError("Only a published SOG can be revised.")
     if sop.status == Sop.RETIRED:
-        raise RuleError("This SOP is retired.")
+        raise RuleError("This SOG is retired.")
     draft = sop.draft_version
     if draft:
         return draft
@@ -152,13 +152,13 @@ def publish(actor, version):
         if version.status != Version.DRAFT:
             raise RuleError("This version is already published.")
         if sop.status == Sop.RETIRED:
-            raise RuleError("This SOP is retired.")
+            raise RuleError("This SOG is retired.")
         if not version.title.strip():
             raise RuleError("Enter a title before publishing.")
         body = text.sanitize(version.body)
         plain = text.to_text(body)
         if not plain:
-            raise RuleError("The SOP has no text yet.")
+            raise RuleError("The SOG has no text yet.")
         if version.number > 1 and not version.change_note.strip():
             raise RuleError('Add a short "what changed" note before publishing.')
         now = timezone.now()
@@ -195,7 +195,7 @@ def publish(actor, version):
 
 def retire(actor, sop, reason=""):
     if sop.status != Sop.PUBLISHED:
-        raise RuleError("Only a published SOP can be retired.")
+        raise RuleError("Only a published SOG can be retired.")
     with transaction.atomic():
         sop.status = Sop.RETIRED
         sop.save()
@@ -228,10 +228,10 @@ def _create_signoff(person, version, package_signoff=None):
 def sign(person, version):
     version = Version.objects.select_related("sop").get(pk=version.pk)
     if version.status != Version.PUBLISHED or version.sop.status != Sop.PUBLISHED:
-        raise RuleError("This is not the current version of the SOP.")
+        raise RuleError("This is not the current version of the SOG.")
     if not SignOffAssignment.objects.filter(version=version, employee_id=person.employee_id,
                                             closed_at__isnull=True).exists():
-        raise RuleError("This SOP is not on your sign-off list.")
+        raise RuleError("This SOG is not on your sign-off list.")
     if SignOff.objects.filter(version=version, employee_id=person.employee_id).exists():
         raise RuleError("You already signed this version.")
     _require_hub_ok(person)
@@ -242,7 +242,7 @@ def sign(person, version):
 
 
 def package_versions(package):
-    """Current published version of each SOP in the package."""
+    """Current published version of each SOG in the package."""
     versions = []
     for item in package.items.select_related("sop"):
         v = item.sop.published_version
@@ -270,12 +270,12 @@ def package_progress(person, package):
 def sign_package(person, package):
     progress = package_progress(person, package)
     if not progress["total"]:
-        raise RuleError("This package has no published SOPs.")
+        raise RuleError("This package has no published SOGs.")
     if progress["all_signed"]:
         raise RuleError("You already signed this package.")
     if not progress["all_read"]:
         unread = [v.sop.number for v in progress["versions"] if v.id not in progress["read_ids"]]
-        raise RuleError("Open each SOP first. Not yet opened: " + ", ".join(unread) + ".")
+        raise RuleError("Open each SOG first. Not yet opened: " + ", ".join(unread) + ".")
     _require_hub_ok(person)
     with transaction.atomic():
         ps = PackageSignOff.objects.create(package=package, employee_id=person.employee_id,
@@ -283,7 +283,7 @@ def sign_package(person, package):
         for v in progress["versions"]:
             if v.id not in progress["signed_ids"]:
                 _create_signoff(person, v, ps)
-    log_activity(person, "package-signed", package.name, f"{progress['total']} SOPs")
+    log_activity(person, "package-signed", package.name, f"{progress['total']} SOGs")
     return ps
 
 
@@ -361,7 +361,7 @@ def set_package_items(actor, package, sop_ids):
                 package.items.filter(sop_id=sop_id).update(order=order)
             else:
                 PackageItem.objects.create(package=package, sop_id=sop_id, order=order)
-    log_activity(actor, "package-updated", package.name, f"{len(wanted)} SOPs")
+    log_activity(actor, "package-updated", package.name, f"{len(wanted)} SOGs")
 
 
 def save_synonyms(actor, raw_text):
@@ -390,7 +390,7 @@ def read_upload(uploaded):
 
 
 def convert_upload(uploaded):
-    """Convert an uploaded file to SOP HTML. Raises RuleError with a helpful message."""
+    """Convert an uploaded file to SOG HTML. Raises RuleError with a helpful message."""
     name, data = read_upload(uploaded)
     try:
         return name, fileimport.convert(name, data)
@@ -399,7 +399,7 @@ def convert_upload(uploaded):
 
 
 def import_upload(actor, section, uploaded):
-    """Create a draft SOP from one uploaded file. Nothing is published. Returns a result dict.
+    """Create a draft SOG from one uploaded file. Nothing is published. Returns a result dict.
 
     A leading number in the file name ("4.2.10 Rapid Intervention Crew.docx") becomes the "Formerly" number.
     """

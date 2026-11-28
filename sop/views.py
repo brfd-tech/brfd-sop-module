@@ -39,7 +39,7 @@ def _lines(value):
 def _viewable_sop(number):
     sop = get_object_or_404(Sop, number=number)
     if not sop.is_viewable or sop.published_version is None:
-        raise Http404("No such SOP.")
+        raise Http404("No such SOG.")
     return sop
 
 
@@ -117,9 +117,9 @@ def _reader_context(request, sop, version, earlier=False):
 def sop_detail(request, number):
     sop, via_old = finder.find_by_number(number)
     if sop is None:
-        raise Http404("No such SOP.")
+        raise Http404("No such SOG.")
     if via_old:
-        messages.info(request, f"{via_old} is the old number. This SOP is now {sop.number}.")
+        messages.info(request, f"{via_old} is the old number. This SOG is now {sop.number}.")
         return redirect("sop_detail", number=sop.number)
     sop = _viewable_sop(number)
     version = sop.published_version
@@ -140,7 +140,7 @@ def sop_pdf(request, number, vnum=None):
     data = pdf.build_pdf(sop, version, ctx["parts"], ctx["old_numbers"], ctx["earlier_versions"],
                          current_label="Earlier version" if earlier else "Current")
     response = HttpResponse(data, content_type="application/pdf")
-    response["Content-Disposition"] = f'inline; filename="BRFD-SOP-{sop.number}-v{version.number}.pdf"'
+    response["Content-Disposition"] = f'inline; filename="BRFD-SOG-{sop.number}-v{version.number}.pdf"'
     response["Cache-Control"] = "private, no-store"
     return response
 
@@ -157,7 +157,7 @@ def sop_version(request, number, vnum):
 def sign(request, number):
     sop = _viewable_sop(number)
     if request.POST.get("understood") != "yes":
-        messages.error(request, "Check the box to say you have read and understand this SOP.")
+        messages.error(request, "Check the box to say you have read and understand this SOG.")
         return redirect("sop_detail", number=sop.number)
     try:
         signoff = services.sign(request.person, sop.published_version)
@@ -201,7 +201,7 @@ def package_detail(request, pk):
 def package_sign(request, pk):
     package = get_object_or_404(Package, pk=pk, active=True)
     if request.POST.get("understood") != "yes":
-        messages.error(request, "Check the box to say you have read and understand these SOPs.")
+        messages.error(request, "Check the box to say you have read and understand these SOGs.")
         return redirect("package_detail", pk=pk)
     try:
         services.sign_package(request.person, package)
@@ -242,7 +242,7 @@ def admin_new(request):
                 request.person, section, request.POST.get("title", ""),
                 effective_date=_date(request.POST.get("effective_date"), "Effective date"),
                 old_numbers=_lines(request.POST.get("old_numbers")))
-            messages.success(request, f"Created SOP {sop.number}. Add the text, then publish.")
+            messages.success(request, f"Created SOG {sop.number}. Add the text, then publish.")
             return redirect("admin_edit", sop_id=sop.pk)
         except (RuleError, ValueError) as error:
             messages.error(request, str(error))
@@ -288,7 +288,7 @@ def admin_edit(request, sop_id):
                 services.set_old_numbers(request.person, sop, _lines(request.POST.get("old_numbers")))
                 if action == "publish":
                     version = services.publish(request.person, draft)
-                    messages.success(request, f"Published SOP {sop.number} version {version.number}.")
+                    messages.success(request, f"Published SOG {sop.number} version {version.number}.")
                     return redirect("sop_detail", number=sop.number)
                 messages.success(request, "Draft saved.")
                 return redirect("admin_edit", sop_id=sop.pk)
@@ -307,7 +307,7 @@ def admin_edit(request, sop_id):
 
 @administrator_required
 def admin_import(request):
-    """Upload one or more Word, HTML or text files. Each becomes a draft SOP to review and publish."""
+    """Upload one or more Word, HTML or text files. Each becomes a draft SOG to review and publish."""
     results, errors = [], []
     sections = Section.objects.all()
     if request.method == "POST":
@@ -337,7 +337,7 @@ def admin_retire(request, sop_id):
     sop = get_object_or_404(Sop, pk=sop_id)
     try:
         services.retire(request.person, sop, request.POST.get("reason", ""))
-        messages.success(request, f"SOP {sop.number} is retired. Its number is kept and never reused.")
+        messages.success(request, f"SOG {sop.number} is retired. Its number is kept and never reused.")
     except RuleError as error:
         messages.error(request, str(error))
     return redirect("admin_sops")

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}{{ section.label }} | BRFD SOPs{% endblock %}
+{% block title %}{{ section.label }} | BRFD SOGs{% endblock %}
 {% block content %}
 <div class="stack">
   <div><p class="eyebrow">Section {{ section.number }}</p><h1 style="font-size:2rem">{{ section.label }}</h1></div>
@@ -8,7 +8,7 @@
     {% with v=sop.published_version %}
     <tr><td>{{ sop.number }}</td><td><a class="title" href="{% url 'sop_detail' number=sop.number %}">{{ sop.title }}</a></td><td>{% if v and v.effective_date %}{{ v.effective_date|date:"M j, Y" }}{% endif %}</td></tr>
     {% endwith %}
-    {% empty %}<tr><td colspan="3" class="muted" style="padding:24px">No SOPs published in this section yet.</td></tr>{% endfor %}
+    {% empty %}<tr><td colspan="3" class="muted" style="padding:24px">No SOGs published in this section yet.</td></tr>{% endfor %}
   </tbody></table></div></section>
 </div>
 {% endblock %}

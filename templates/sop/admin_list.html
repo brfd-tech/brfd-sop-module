@@ -1,12 +1,12 @@
 {% extends "base.html" %}
-{% block title %}Manage SOPs | BRFD SOPs{% endblock %}
+{% block title %}Manage SOGs | BRFD SOGs{% endblock %}
 {% block content %}
 <div class="stack">
   <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap">
-    <div><p class="eyebrow">Admin</p><h1 style="font-size:2rem">SOPs</h1></div>
+    <div><p class="eyebrow">Admin</p><h1 style="font-size:2rem">SOGs</h1></div>
     <div class="toolbar">
       <a class="btn btn-outline" href="{% url 'admin_import' %}"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg> Import files</a>
-      <a class="btn btn-red" href="{% url 'admin_new' %}"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg> New SOP</a>
+      <a class="btn btn-red" href="{% url 'admin_new' %}"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg> New SOG</a>
     </div>
   </div>
   {% include "sop/_manage_nav.html" %}
@@ -30,7 +30,7 @@
       <td>{{ r.sop.updated|date:"M j" }}</td>
       <td style="text-align:right"><a style="font:700 .9375rem var(--head)" href="{% url 'admin_edit' sop_id=r.sop.pk %}">Edit</a></td>
     </tr>
-    {% empty %}<tr><td colspan="7" class="muted" style="padding:24px">No SOPs yet. Use "New SOP" or "Import files".</td></tr>{% endfor %}
+    {% empty %}<tr><td colspan="7" class="muted" style="padding:24px">No SOGs yet. Use "New SOG" or "Import files".</td></tr>{% endfor %}
     </tbody></table></div></section>
   <section class="card" style="display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap">
     <div><p class="eyebrow" style="margin-bottom:4px">Roster</p>

@@ -1,4 +1,4 @@
-/* BRFD SOP Module look. Tokens copied from the BRFD Project Hub (roster/static/roster/hub.css)
+/* BRFD SOG Module look. Tokens copied from the BRFD Project Hub (roster/static/roster/hub.css)
    and the Figma file "BRFD SOP Module v1 Screens". Fonts are served from this site
    (static/sop/fonts, SIL Open Font License; licenses are in that folder). */
 
@@ -210,7 +210,7 @@ mark { background: #ffe9a8; color: inherit; border-radius: 3px; padding: 0 2px; 
 .rt-area:focus { box-shadow: 0 0 0 3px #e8604e55; border-radius: 8px; }
 textarea.rich { width: 100%; min-height: 420px; font: 400 .9375rem/1.5 monospace; }
 
-/* ---------- Print (the SOP page, "Print / Save as PDF") ---------- */
+/* ---------- Print (the SOG page, "Print / Save as PDF") ---------- */
 .print-only { display: none; }
 @media (max-width: 960px) {
   .reader { grid-template-columns: 1fr; }

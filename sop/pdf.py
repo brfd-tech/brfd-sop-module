@@ -1,4 +1,4 @@
-"""Server-made PDF of one SOP version, using reportlab.
+"""Server-made PDF of one SOG version, using reportlab.
 
 Reads the same cleaned HTML the reader page shows (see sop/text.py for the allowed tags) and lays it out on
 Letter paper with the BRFD letterhead, an information strip, revision history and an approval line.
@@ -179,7 +179,7 @@ def body_flowables(html):
 
 
 def _footer(sop, version):
-    label = f"Baton Rouge Fire Department  |  SOP {sop.number}  |  Version {version.number}  |  Printed {timezone.localdate():%b %d, %Y}"
+    label = f"Baton Rouge Fire Department  |  SOG {sop.number}  |  Version {version.number}  |  Printed {timezone.localdate():%b %d, %Y}"
 
     def draw(canvas, doc):
         canvas.saveState()
@@ -194,7 +194,7 @@ def _footer(sop, version):
 def build_pdf(sop, version, parts, old_numbers, earlier_versions, *, current_label="Current"):
     """Return the PDF bytes for one version. `parts` are Part rows in order."""
     buffer = io.BytesIO()
-    title = f"SOP {sop.number}: {version.title}"
+    title = f"SOG {sop.number}: {version.title}"
     doc = SimpleDocTemplate(buffer, pagesize=letter, leftMargin=inch, rightMargin=inch, topMargin=0.9 * inch,
                             bottomMargin=0.9 * inch, title=title, author="Baton Rouge Fire Department",
                             subject="Standard Operating Guideline")
@@ -207,7 +207,7 @@ def build_pdf(sop, version, parts, old_numbers, earlier_versions, *, current_lab
     rule.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, -1), RED)]))
     story += [rule, Spacer(1, 12)]
 
-    number_box = Table([[Paragraph(f"<font size=8 color='#c9d0d8'>SOP</font><br/><b>{escape(sop.number)}</b>",
+    number_box = Table([[Paragraph(f"<font size=8 color='#c9d0d8'>SOG</font><br/><b>{escape(sop.number)}</b>",
                                    ParagraphStyle("nb", parent=BODY, fontSize=18, leading=20, textColor=colors.white,
                                                   spaceAfter=0)),
                          Paragraph(escape(version.title), ParagraphStyle("tt", parent=H2, fontSize=20, leading=24,

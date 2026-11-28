@@ -1,4 +1,4 @@
-/* Small helpers for the SOP module. No outside libraries. */
+/* Small helpers for the SOG module. No outside libraries. */
 (function () {
   // Text size buttons (A- and A+). Remembered in this browser only.
   var steps = ['0', '1', '2'];
@@ -26,7 +26,7 @@
   Array.prototype.forEach.call(document.querySelectorAll('[data-autosubmit] select, [data-autosubmit] input[type=checkbox]'), function (el) {
     el.addEventListener('change', function () { el.form.submit(); });
   });
-  // New SOP page: show the next number for the chosen section.
+  // New SOG page: show the next number for the chosen section.
   var sel = document.getElementById('section-select');
   if (sel) {
     var out = document.getElementById('next-number');

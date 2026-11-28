@@ -1,5 +1,5 @@
-"""SOP data. Rules enforced here: a published version never changes, a sign-off never changes,
-and a number is never reused (retired SOPs keep their number)."""
+"""SOG data. Rules enforced here: a published version never changes, a sign-off never changes,
+and a number is never reused (retired SOGs keep their number)."""
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils import timezone
@@ -37,7 +37,7 @@ class Sop(models.Model):
         constraints = [models.UniqueConstraint(fields=["section", "sequence"], name="one_sop_per_section_sequence")]
 
     def __str__(self):
-        return f"SOP {self.number} {self.title}"
+        return f"SOG {self.number} {self.title}"
 
     def save(self, *args, **kwargs):
         self.number = f"{self.section.number}.{self.sequence}"
@@ -57,7 +57,7 @@ class Sop(models.Model):
 
 
 class OldNumber(models.Model):
-    """A "Formerly" number. Search finds the SOP by it. Each old number points to exactly one SOP."""
+    """A "Formerly" number. Search finds the SOG by it. Each old number points to exactly one SOG."""
 
     sop = models.ForeignKey(Sop, on_delete=models.CASCADE, related_name="old_numbers")
     number = models.CharField(max_length=40, unique=True)
@@ -154,7 +154,7 @@ class SignOffAssignment(models.Model):
 
 
 class Package(models.Model):
-    """A named set of SOPs signed once together (for example the starting package)."""
+    """A named set of SOGs signed once together (for example the starting package)."""
 
     name = models.CharField(max_length=120)
     description = models.CharField(max_length=300, blank=True)
@@ -183,7 +183,7 @@ class PackageSignOff(models.Model):
 
 
 class SignOff(models.Model):
-    """"I have read and understand this SOP." Never edited or deleted."""
+    """"I have read and understand this SOG." Never edited or deleted."""
 
     version = models.ForeignKey(Version, on_delete=models.PROTECT, related_name="signoffs")
     employee_id = models.CharField(max_length=20, db_index=True)
@@ -204,7 +204,7 @@ class SignOff(models.Model):
 
 
 class ReadMark(models.Model):
-    """A person opened a version. The starting package needs every SOP opened before one confirmation."""
+    """A person opened a version. The starting package needs every SOG opened before one confirmation."""
 
     employee_id = models.CharField(max_length=20, db_index=True)
     version = models.ForeignKey(Version, on_delete=models.CASCADE, related_name="read_marks")

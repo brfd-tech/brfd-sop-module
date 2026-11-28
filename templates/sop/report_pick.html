@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Sign-off reports | BRFD SOPs{% endblock %}
+{% block title %}Sign-off reports | BRFD SOGs{% endblock %}
 {% block content %}
 <div class="stack">
   <div><p class="eyebrow">Admin</p><h1 style="font-size:2rem">Sign-off reports</h1></div>
@@ -8,7 +8,7 @@
     {% for v in versions %}
     <tr><td>{{ v.sop.number }}</td><td><a class="title" href="{% url 'admin_report' version_id=v.pk %}">{{ v.title }}</a></td><td>v{{ v.number }}</td><td>{% if v.due_date %}{{ v.due_date|date:"M j, Y" }}{% else %}No due date{% endif %}</td>
       <td style="text-align:right"><a class="btn btn-outline" href="{% url 'admin_report' version_id=v.pk %}">Open report</a></td></tr>
-    {% empty %}<tr><td colspan="5" class="muted" style="padding:24px">No published SOP requires sign-off yet. Check "Requires sign-off" when you publish.</td></tr>{% endfor %}
+    {% empty %}<tr><td colspan="5" class="muted" style="padding:24px">No published SOG requires sign-off yet. Check "Requires sign-off" when you publish.</td></tr>{% endfor %}
   </tbody></table></div></section>
 </div>
 {% endblock %}

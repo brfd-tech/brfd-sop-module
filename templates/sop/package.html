@@ -1,12 +1,12 @@
 {% extends "base.html" %}
-{% block title %}{{ package.name }} | BRFD SOPs{% endblock %}
+{% block title %}{{ package.name }} | BRFD SOGs{% endblock %}
 {% block content %}
 <div class="stack" style="max-width:860px;margin:0 auto">
   <section class="tile hero topred">
     <p class="eyebrow">{{ package.name }}</p>
-    <h1 style="font-size:1.875rem">Sign off once for all {{ progress.total }} SOPs</h1>
+    <h1 style="font-size:1.875rem">Sign off once for all {{ progress.total }} SOGs</h1>
     <hr class="rule">
-    <p>{{ package.description|default:"Open each SOP and read it. When every SOP is opened, one confirmation covers the whole package." }}</p>
+    <p>{{ package.description|default:"Open each SOG and read it. When every SOG is opened, one confirmation covers the whole package." }}</p>
     <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="{{ progress.total }}" aria-valuenow="{{ progress.read }}"><span style="width:{% widthratio progress.read progress.total 100 %}%"></span></div>
     <p style="margin:10px 0 0"><strong style="color:var(--white)">{{ progress.read }} of {{ progress.total }} read</strong></p>
   </section>
@@ -22,8 +22,8 @@
     <p class="eyebrow">Confirm</p>
     <form method="post" action="{% url 'package_sign' pk=package.pk %}" data-needs-check>
       {% csrf_token %}
-      <label class="checkrow"><input type="checkbox" name="understood" value="yes" {% if not progress.all_read %}disabled{% endif %}> <span>I have read and understand all of these SOPs.</span></label>
-      {% if not progress.all_read %}<p style="font-size:.9375rem">Open every SOP above first. The box turns on when all are opened.</p>{% endif %}
+      <label class="checkrow"><input type="checkbox" name="understood" value="yes" {% if not progress.all_read %}disabled{% endif %}> <span>I have read and understand all of these SOGs.</span></label>
+      {% if not progress.all_read %}<p style="font-size:.9375rem">Open every SOG above first. The box turns on when all are opened.</p>{% endif %}
       <button class="btn btn-red btn-lg btn-block" type="submit" {% if not progress.all_read %}disabled{% endif %}>Sign off <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button>
     </form>
   </section>

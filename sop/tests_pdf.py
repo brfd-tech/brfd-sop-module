@@ -34,7 +34,7 @@ class PdfTests(TestCase):
         self.assertEqual(r.status_code, 200)
         self.assertEqual(r["Content-Type"], "application/pdf")
         self.assertTrue(r.content.startswith(b"%PDF"))
-        self.assertIn(f"BRFD-SOP-{sop.number}", r["Content-Disposition"])
+        self.assertIn(f"BRFD-SOG-{sop.number}", r["Content-Disposition"])
 
     def test_earlier_version_pdf(self):
         sop = published_sop(self.admin, "Old Thing")

@@ -1,4 +1,4 @@
-"""Cleaning and reading SOP text (HTML) using only the Python standard library.
+"""Cleaning and reading SOG text (HTML) using only the Python standard library.
 
 sanitize() keeps a small allowlist of tags and drops everything else. It exists because pasted text
 from Word or a web page carries styles, scripts and odd tags. A dedicated cleaner library (nh3) may

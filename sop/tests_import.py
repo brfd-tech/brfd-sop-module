@@ -34,9 +34,9 @@ class DocxTests(SimpleTestCase):
         self.assertIn("<h3>Sub</h3>", c.html)
 
     def test_title_style_becomes_title_hint(self):
-        c = self.convert(para("My SOP Title", "Title") + para("Body text"))
-        self.assertEqual(c.title, "My SOP Title")
-        self.assertNotIn("My SOP Title", c.html)
+        c = self.convert(para("My SOG Title", "Title") + para("Body text"))
+        self.assertEqual(c.title, "My SOG Title")
+        self.assertNotIn("My SOG Title", c.html)
 
     def test_bullet_and_numbered_lists(self):
         c = self.convert(para("a", num=("1", "0")) + para("b", num=("1", "0")) + para("Between")

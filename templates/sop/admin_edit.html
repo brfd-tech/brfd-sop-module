@@ -1,10 +1,10 @@
 {% extends "base.html" %}
 {% load static %}
-{% block title %}Edit SOP {{ sop.number }} | BRFD SOPs{% endblock %}
+{% block title %}Edit SOG {{ sop.number }} | BRFD SOGs{% endblock %}
 {% block content %}
 <div class="stack">
   <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap">
-    <div><p class="eyebrow">Admin · SOPs · {{ sop.number }}</p><h1 style="font-size:2rem">{% if draft %}Edit SOP{% else %}SOP {{ sop.number }}{% endif %}</h1></div>
+    <div><p class="eyebrow">Admin · SOGs · {{ sop.number }}</p><h1 style="font-size:2rem">{% if draft %}Edit SOG{% else %}SOG {{ sop.number }}{% endif %}</h1></div>
     <div class="pills">
       {% if sop.status == 'published' %}<span class="pill pill-green">Published</span>{% elif sop.status == 'retired' %}<span class="pill pill-gray">Retired</span>{% else %}<span class="pill pill-gray">Draft</span>{% endif %}
       {% if draft and published %}<span class="pill pill-gray">New version {{ draft.number }} in progress</span>{% endif %}
@@ -19,8 +19,8 @@
       <form method="post" id="edit-form" class="card">
         {% csrf_token %}
         <div class="field"><label for="title">Title</label><input type="text" id="title" name="title" value="{{ draft.title }}" maxlength="200" style="font:800 1.125rem var(--head)"></div>
-        <div class="field"><label>SOP text</label>
-          <textarea class="rich" name="body" id="body" aria-label="SOP text">{{ draft.body }}</textarea>
+        <div class="field"><label>SOG text</label>
+          <textarea class="rich" name="body" id="body" aria-label="SOG text">{{ draft.body }}</textarea>
           <span class="help">Use "Heading 2" for each main part (Purpose, Scope, Procedure). The parts become the jump list for readers.</span></div>
         <div class="toolbar"><button class="btn btn-outline" type="submit" name="action" value="save">Save draft</button></div>
       </form>
@@ -34,7 +34,7 @@
     <aside class="side stack" style="gap:20px">
       <section class="tile topred" style="padding:24px" aria-labelledby="pub">
         <p class="eyebrow" id="pub">Publish settings</p>
-        <div class="field"><label>Section and number</label><div style="font:800 1.125rem var(--head);color:var(--white)">{{ sop.section.label }} · SOP {{ sop.number }}</div></div>
+        <div class="field"><label>Section and number</label><div style="font:800 1.125rem var(--head);color:var(--white)">{{ sop.section.label }} · SOG {{ sop.number }}</div></div>
         <div class="field"><label for="eff">Effective date</label><input type="date" id="eff" name="effective_date" form="edit-form" value="{{ draft.effective_date|date:'Y-m-d' }}"></div>
         <div class="field"><label for="old">Formerly (one per line)</label><textarea id="old" name="old_numbers" form="edit-form" style="min-height:64px">{{ old_numbers }}</textarea></div>
         <div class="field"><label for="note">What changed{% if draft.number > 1 %} (required){% endif %}</label><textarea id="note" name="change_note" form="edit-form" maxlength="300">{{ draft.change_note }}</textarea></div>
@@ -67,16 +67,16 @@
       <form method="post" class="toolbar">{% csrf_token %}<button class="btn btn-red" type="submit" name="action" value="revise">Start a new version</button>
         <a class="btn btn-outline" href="{% url 'sop_detail' number=sop.number %}">View as reader</a></form>
       <p class="muted" style="margin-top:12px">A new version starts as a copy of the current text. Readers keep seeing the current version until you publish.</p>
-      {% else %}<p class="muted">This SOP is retired and cannot be edited.</p>{% endif %}
+      {% else %}<p class="muted">This SOG is retired and cannot be edited.</p>{% endif %}
     </section>
     <aside class="side stack" style="gap:20px">
       {% if history %}<section class="card"><h2 class="eyebrow">Version history</h2>
         {% for v in history %}<div class="list-row"><span class="pill pill-red">v{{ v.number }}</span><span class="grow"><strong>{{ v.change_note|default:"First version" }}</strong><br><span class="muted">{{ v.published_at|date:"M j, Y" }}</span></span><a style="font:700 .9375rem var(--head)" href="{% url 'sop_version' number=sop.number vnum=v.number %}">View</a></div>{% endfor %}</section>{% endif %}
       {% if sop.status == 'published' %}
-      <section class="card"><h2 class="eyebrow">Retire this SOP</h2>
+      <section class="card"><h2 class="eyebrow">Retire this SOG</h2>
         <form method="post" action="{% url 'admin_retire' sop_id=sop.pk %}">{% csrf_token %}
           <div class="field"><label for="reason">Reason (kept in the activity log)</label><input type="text" id="reason" name="reason" maxlength="200"></div>
-          <button class="btn btn-outline" type="submit" onclick="return confirm('Retire SOP {{ sop.number }}? It stays viewable as retired and its number is never reused.')">Retire</button></form></section>
+          <button class="btn btn-outline" type="submit" onclick="return confirm('Retire SOG {{ sop.number }}? It stays viewable as retired and its number is never reused.')">Retire</button></form></section>
       {% endif %}
     </aside>
   </div>

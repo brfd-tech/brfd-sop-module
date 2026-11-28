@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Search | BRFD SOPs{% endblock %}
+{% block title %}Search | BRFD SOGs{% endblock %}
 {% block content %}
 <form method="get" action="{% url 'search' %}" data-autosubmit>
 <div class="row">
@@ -12,13 +12,13 @@
       </select></div>
     <h3>Show</h3>
     <label><input type="checkbox" name="mine" value="1" {% if needs_mine %}checked{% endif %}> Needs my sign-off</label>
-    <label><input type="checkbox" name="retired" value="1" {% if include_retired %}checked{% endif %}> Retired SOPs</label>
+    <label><input type="checkbox" name="retired" value="1" {% if include_retired %}checked{% endif %}> Retired SOGs</label>
   </aside>
   <div class="grow stack" style="gap:16px">
     <div class="search-field active" role="search">
       <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
-      <label class="sr-only" for="q">Search SOPs</label>
-      <input id="q" name="q" type="search" value="{{ q }}" placeholder="Search SOPs or type a number, like 4.12" autocomplete="off" autofocus>
+      <label class="sr-only" for="q">Search SOGs</label>
+      <input id="q" name="q" type="search" value="{{ q }}" placeholder="Search SOGs or type a number, like 4.12" autocomplete="off" autofocus>
       <button class="btn btn-red" type="submit">Search</button>
     </div>
     {% if q %}
@@ -27,7 +27,7 @@
       <article class="result">
         <div class="grow">
           <div class="pills">
-            <span class="pill pill-red">SOP {{ r.sop.number }}</span>
+            <span class="pill pill-red">SOG {{ r.sop.number }}</span>
             {% if r.formerly %}<span class="pill pill-gray">Formerly {{ r.formerly }}</span>{% endif %}
             {% if r.sop.status == 'retired' %}<span class="pill pill-gray">Retired</span>{% endif %}
             {% if r.needs_signoff %}<span class="pill pill-orange">Sign-off needed</span>{% endif %}
@@ -35,13 +35,13 @@
           <h2><a href="{% url 'sop_detail' number=r.sop.number %}">{{ r.version.title }}</a></h2>
           <p>{{ r.snippet }}</p>
         </div>
-        <a class="btn btn-outline" href="{% url 'sop_detail' number=r.sop.number %}" style="color:var(--red)">Open SOP <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+        <a class="btn btn-outline" href="{% url 'sop_detail' number=r.sop.number %}" style="color:var(--red)">Open SOG <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
       </article>
       {% empty %}
-      <div class="card"><h2>No SOPs matched "{{ q }}"</h2><p class="muted" style="margin-top:8px">Try fewer words, a number like 4.12, or an old number. A retired SOP shows only when "Retired SOPs" is checked.</p></div>
+      <div class="card"><h2>No SOGs matched "{{ q }}"</h2><p class="muted" style="margin-top:8px">Try fewer words, a number like 4.12, or an old number. A retired SOG shows only when "Retired SOGs" is checked.</p></div>
       {% endfor %}
     {% else %}
-      <div class="card"><h2>Search the SOPs</h2><p class="muted" style="margin-top:8px">Type words from the title or the text, or a number. Old numbers work too. Or <a href="{% url 'sections' %}">browse by section</a>.</p></div>
+      <div class="card"><h2>Search the SOGs</h2><p class="muted" style="margin-top:8px">Type words from the title or the text, or a number. Old numbers work too. Or <a href="{% url 'sections' %}">browse by section</a>.</p></div>
     {% endif %}
   </div>
 </div>

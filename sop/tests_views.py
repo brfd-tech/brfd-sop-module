@@ -98,7 +98,7 @@ class ReaderTests(TestCase):
         r = self.client.get(reverse("search"), {"q": "4.2.10"})
         self.assertContains(r, "Formerly 4.2.10")
         r = self.client.get(reverse("search"), {"q": "zzzz"})
-        self.assertContains(r, "No SOPs matched")
+        self.assertContains(r, "No SOGs matched")
 
     def test_search_does_not_run_scripts_in_the_query(self):
         r = self.client.get(reverse("search"), {"q": "<script>alert(1)</script>"})
