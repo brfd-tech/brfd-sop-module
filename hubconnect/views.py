@@ -50,7 +50,7 @@ def signin_callback(request):
         employee_id, next_url = oidc.finish(request)
         person = Person.objects.filter(employee_id=employee_id).first()
         if person is None or not person.is_active_member:
-            raise oidc.SignInFailed("Your name is not on the SOP module roster yet. Contact your administrator.")
+            raise oidc.SignInFailed("Your name is not on the SOG module roster yet. Contact your administrator.")
         if not check_access(employee_id)["allowed"]:
             raise oidc.SignInFailed("The Hub does not allow you into this app right now.")
     except oidc.SignInFailed as exc:

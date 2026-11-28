@@ -1,4 +1,4 @@
-"""Fictional test people (and optionally sample SOPs) for local development. Never run on a server."""
+"""Fictional test people (and optionally sample SOGs) for local development. Never run on a server."""
 from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 
@@ -31,10 +31,10 @@ SAMPLE_SOPS = [
 
 
 class Command(BaseCommand):
-    help = "Create fictional test people for local development. Add --with-sops for three sample SOPs."
+    help = "Create fictional test people for local development. Add --with-sops for three sample SOGs."
 
     def add_arguments(self, parser):
-        parser.add_argument("--with-sops", action="store_true", help="Also create and publish three sample SOPs and a package.")
+        parser.add_argument("--with-sops", action="store_true", help="Also create and publish three sample SOGs and a package.")
 
     def handle(self, *args, **options):
         if not settings.DEBUG:
@@ -66,4 +66,4 @@ class Command(BaseCommand):
         if made:
             package, _ = Package.objects.get_or_create(name="Sample package", defaults={"description": "Sample only."})
             services.set_package_items(admin, package, [s.pk for s in Sop.objects.filter(status="published")])
-        self.stdout.write(f"{len(made)} sample SOPs created.")
+        self.stdout.write(f"{len(made)} sample SOGs created.")

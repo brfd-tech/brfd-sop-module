@@ -1,6 +1,6 @@
-# BRFD SOP Module: Claude Code instructions
+# BRFD SOG Module: Claude Code instructions
 
-The BRFD SOP Module lets every Active Baton Rouge Fire Department member find and read a current SOP, print it or save a PDF, and sign off that they have read and understand it. It is a separate Django module. It signs people in through the BRFD Project Hub and reads the roster from the Hub. This folder (`~/Projects/brfd-sop-module`) is the only working copy.
+The BRFD SOG Module lets every Active Baton Rouge Fire Department member find and read a current SOG, print it or save a PDF, and sign off that they have read and understand it. It is a separate Django module. It signs people in through the BRFD Project Hub and reads the roster from the Hub. This folder (`~/Projects/brfd-sop-module`) is the only working copy.
 
 ## Where things stand
 
@@ -18,7 +18,7 @@ The BRFD SOP Module lets every Active Baton Rouge Fire Department member find an
 ## Stack
 
 - Django 5.1 line (Python 3.12 or newer), PostgreSQL on this module's own Neon project, gunicorn, WhiteNoise. Same pattern as the Hub.
-- Two apps: `hubconnect` (Hub sign-in, roster copy, roles) and `sop` (sections, SOPs, versions, parts, search, PDF, sign-offs, reports, activity log).
+- Two apps: `hubconnect` (Hub sign-in, roster copy, roles) and `sop` (sections, SOGs, versions, parts, search, PDF, sign-offs, reports, activity log).
 - Approved libraries only (see `requirements.txt`). Any new library needs Scott Pourciau's approval first. Approved 2026-11-26: Authlib (plus `requests`, `cryptography`) and `reportlab` (plus `pillow`). HTML cleaning, Word import and the Hub client use only the Python standard library on purpose.
 - Django's admin site is off on purpose.
 - Local run: `./run-dev.sh` (sets DEBUG, migrates, adds fictional test people, serves on port 8000; the Hub uses 8001). Test sign-in works only with DEBUG on.
@@ -29,8 +29,8 @@ The BRFD SOP Module lets every Active Baton Rouge Fire Department member find an
 - Use fictional data in code, tests, docs and examples. Never copy real names or employee IDs into this repository.
 - Never print, paste or commit secrets: Django secret key, `DATABASE_URL`, Hub client ID and secret, Hub API token. Project credentials belong in 1Password. `.env` is ignored by Git; only `.env.example` (names only) is committed. Scott types hosting secrets into Render himself.
 - Do not change Render, Neon or GitHub settings, or create remote repositories, without Scott's explicit OK for that action.
-- Published SOP versions are immutable. A change makes a new version. Retired numbers are never reused.
-- The app never rewrites SOP wording. SOP content accuracy is the department's job.
+- Published SOG versions are immutable. A change makes a new version. Retired numbers are never reused.
+- The app never rewrites SOG wording. SOG content accuracy is the department's job.
 - Official logo files in `static/sop/brand/` are copies of the BRFD Final Logo Package. Do not edit or recolor them.
 
 ## How changes are made

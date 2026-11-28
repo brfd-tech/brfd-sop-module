@@ -1,5 +1,5 @@
 /*
- * Small rich text editor for SOP drafting. No outside libraries.
+ * Small rich text editor for SOG drafting. No outside libraries.
  * Any <textarea class="rich"> becomes an editor. The textarea stays in the form and holds the HTML.
  * The server sanitizes again on save, so this file is a convenience and not a security boundary.
  */

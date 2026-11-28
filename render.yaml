@@ -1,4 +1,4 @@
-# Render Blueprint for the BRFD SOP Module (test instance).
+# Render Blueprint for the BRFD SOG Module (test instance).
 # No secrets in this file. Values marked "sync: false" are typed into Render by the project owner.
 services:
   - type: web

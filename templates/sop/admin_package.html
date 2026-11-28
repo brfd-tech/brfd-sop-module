@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}{{ package.name }} | BRFD SOPs{% endblock %}
+{% block title %}{{ package.name }} | BRFD SOGs{% endblock %}
 {% block content %}
 <div class="stack" style="max-width:860px;margin:0 auto">
   <div><p class="eyebrow">Admin · Packages</p><h1 style="font-size:2rem">{{ package.name }}</h1></div>
@@ -9,9 +9,9 @@
     <div class="field"><label for="description">Description shown to firefighters</label><input type="text" id="description" name="description" value="{{ package.description }}" maxlength="300"></div>
     <div class="field"><label for="due">Due date</label><input type="date" id="due" name="due_date" value="{{ package.due_date|date:'Y-m-d' }}"></div>
     <label style="display:flex;gap:10px;align-items:center;margin-bottom:16px"><input type="checkbox" name="active" {% if package.active %}checked{% endif %}> Active (people can see and sign it)</label>
-    <h2 class="eyebrow">SOPs in this package</h2>
+    <h2 class="eyebrow">SOGs in this package</h2>
     {% for s in candidates %}<label style="display:flex;gap:10px;align-items:center;padding:6px 0"><input type="checkbox" name="sops" value="{{ s.pk }}" {% if s.pk in chosen %}checked{% endif %}> <span class="pill pill-red">{{ s.number }}</span> {{ s.title }}</label>
-    {% empty %}<p class="muted">No published SOPs yet. Publish SOPs first, then add them here.</p>{% endfor %}
+    {% empty %}<p class="muted">No published SOGs yet. Publish SOGs first, then add them here.</p>{% endfor %}
     <div style="margin-top:16px"><button class="btn btn-red btn-lg" type="submit">Save package</button></div>
   </form>
 </div>

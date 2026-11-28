@@ -1,7 +1,7 @@
-"""Finding SOPs: by new number, by old ("Formerly") number, and by words in the title and text.
+"""Finding SOGs: by new number, by old ("Formerly") number, and by words in the title and text.
 
 Works the same on SQLite (local) and PostgreSQL (server): plain substring matching on the stored
-text, with a synonym list. For a few hundred SOPs this is fast and predictable. PostgreSQL full-text
+text, with a synonym list. For a few hundred SOGs this is fast and predictable. PostgreSQL full-text
 search can replace it later if volume ever needs it.
 """
 import re

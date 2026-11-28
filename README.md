@@ -1,6 +1,6 @@
-# BRFD SOP Module
+# BRFD SOG Module
 
-Separate Django module for Baton Rouge Fire Department SOPs. Signs people in through the BRFD Project Hub and reads the roster from the Hub. See `CLAUDE.md` for working rules and `STATUS.md` for the current state.
+Separate Django module for Baton Rouge Fire Department SOGs. Signs people in through the BRFD Project Hub and reads the roster from the Hub. See `CLAUDE.md` for working rules and `STATUS.md` for the current state.
 
 Plans live in the older prototype folder: `~/BRFD SOP Management App/V1-SPEC.md` (what v1 does) and `BUILD-PLAN-v1.md` (phases and decisions).
 
@@ -10,7 +10,7 @@ Plans live in the older prototype folder: `~/BRFD SOP Management App/V1-SPEC.md`
 ./run-dev.sh
 ```
 
-See `MORNING-GUIDE.md` for uploading SOPs, sign-off, packages, reports, and print or Save as PDF.
+See `MORNING-GUIDE.md` for uploading SOGs, sign-off, packages, reports, and print or Save as PDF.
 
 ## Setup
 
@@ -44,7 +44,7 @@ Tests use fictional data only.
 |---|---|
 | `config/` | Settings, URLs, database helper (pattern copied from the Hub) |
 | `hubconnect/` | Hub client (roster pull, access check), people and roles, sign-in layer. Hub OpenID Connect sign-in (Authlib). |
-| `sop/` | Sections, SOPs, versions, parts, file import, search, sign-offs, reports, activity log |
+| `sop/` | Sections, SOGs, versions, parts, file import, search, sign-offs, reports, activity log |
 | `static/sop/` | Stylesheet with Hub tokens, scripts (editor, text size), Montserrat and Roboto fonts, official logo files |
 | `templates/` | Page templates |
 

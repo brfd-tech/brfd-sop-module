@@ -1,15 +1,15 @@
 {% extends "base.html" %}
-{% block title %}Import files | BRFD SOPs{% endblock %}
+{% block title %}Import files | BRFD SOGs{% endblock %}
 {% block content %}
 <div class="stack" style="max-width:860px;margin:0 auto">
   <div><p class="eyebrow">Admin</p><h1 style="font-size:2rem">Import files</h1></div>
   {% include "sop/_manage_nav.html" %}
   <form class="card" method="post" enctype="multipart/form-data">
     {% csrf_token %}
-    <div class="field"><label for="section">Put these SOPs in</label>
+    <div class="field"><label for="section">Put these SOGs in</label>
       <select name="section" id="section">{% for s in sections %}<option value="{{ s.number }}">{{ s.label }}</option>{% endfor %}</select></div>
     <div class="field"><label for="files">Files</label><input class="input" type="file" id="files" name="files" multiple accept=".docx,.html,.htm,.txt,.md">
-      <span class="help">Word (.docx), HTML, or plain text. Up to 40 files, 15 MB each. Each file becomes a draft SOP. Nothing is published until you review it and press Publish.</span></div>
+      <span class="help">Word (.docx), HTML, or plain text. Up to 40 files, 15 MB each. Each file becomes a draft SOG. Nothing is published until you review it and press Publish.</span></div>
     <div class="banner gray" style="margin:0 0 16px">
       <strong>Tip:</strong> if a file name starts with the old number, like <code>4.2.10 Rapid Intervention Crew.docx</code>, the number is saved as "Formerly 4.2.10" and the rest becomes the title.
       PDF files cannot be read yet. Save them as Word files first, or paste the text into the editor.

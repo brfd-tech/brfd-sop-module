@@ -1,5 +1,5 @@
 """
-Django settings for the BRFD SOP Module.
+Django settings for the BRFD SOG Module.
 
 All secrets and environment-specific values come from environment variables
 (or a local .env file). See .env.example. Nothing here is host-specific.

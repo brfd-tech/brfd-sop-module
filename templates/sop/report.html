@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Sign-off report {{ version.sop.number }} | BRFD SOPs{% endblock %}
+{% block title %}Sign-off report {{ version.sop.number }} | BRFD SOGs{% endblock %}
 {% block content %}
 <div class="stack">
   <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap">
@@ -10,7 +10,7 @@
     </div>
   </div>
   {% include "sop/_manage_nav.html" %}
-  <div class="toolbar"><span class="pill pill-navy" style="padding:6px 12px">SOP {{ version.sop.number }} {{ version.title }}, v{{ version.number }}</span>
+  <div class="toolbar"><span class="pill pill-navy" style="padding:6px 12px">SOG {{ version.sop.number }} {{ version.title }}, v{{ version.number }}</span>
     <span class="muted">Group by:</span>
     {% for g in groups %}<a class="pill {% if g == report.group_by %}pill-navy{% else %}pill-outline{% endif %}" style="padding:6px 12px;text-decoration:none" href="?group={{ g }}">{{ g|capfirst }}</a>{% endfor %}</div>
   <div class="stats">

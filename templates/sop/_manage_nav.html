@@ -1,6 +1,6 @@
 <div class="toolbar no-print" style="margin-bottom:8px" aria-label="Manage">
   {% with n=request.resolver_match.url_name %}
-  <a class="pill {% if n == 'admin_sops' or n == 'admin_edit' %}pill-navy{% else %}pill-outline{% endif %}" style="padding:7px 14px;text-decoration:none" href="{% url 'admin_sops' %}">SOPs</a>
+  <a class="pill {% if n == 'admin_sops' or n == 'admin_edit' %}pill-navy{% else %}pill-outline{% endif %}" style="padding:7px 14px;text-decoration:none" href="{% url 'admin_sops' %}">SOGs</a>
   <a class="pill {% if n == 'admin_import' %}pill-navy{% else %}pill-outline{% endif %}" style="padding:7px 14px;text-decoration:none" href="{% url 'admin_import' %}">Import files</a>
   <a class="pill {% if n == 'admin_report_pick' or n == 'admin_report' %}pill-navy{% else %}pill-outline{% endif %}" style="padding:7px 14px;text-decoration:none" href="{% url 'admin_report_pick' %}">Sign-off reports</a>
   <a class="pill {% if n == 'admin_packages' or n == 'admin_package' %}pill-navy{% else %}pill-outline{% endif %}" style="padding:7px 14px;text-decoration:none" href="{% url 'admin_packages' %}">Packages</a>

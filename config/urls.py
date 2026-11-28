@@ -1,4 +1,4 @@
-"""URL routes for the BRFD SOP Module."""
+"""URL routes for the BRFD SOG Module."""
 from django.http import HttpResponse
 from django.urls import include, path
 

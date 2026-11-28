@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}My sign-offs | BRFD SOPs{% endblock %}
+{% block title %}My sign-offs | BRFD SOGs{% endblock %}
 {% block content %}
 <div class="stack">
   <h1 style="font-size:2rem">My sign-offs</h1>
@@ -8,8 +8,8 @@
       {% for p in packages %}
       <section class="tile topred" aria-label="{{ p.package.name }}">
         <p class="eyebrow">{{ p.package.name }}</p>
-        <h2 style="font-size:1.375rem;font-weight:900">{% if p.progress.all_signed %}You signed all {{ p.progress.total }} SOPs{% else %}Sign off once for all {{ p.progress.total }} SOPs{% endif %}</h2>
-        <p style="margin:8px 0 16px">{{ p.package.description|default:"Open each SOP and read it. When all are read, one confirmation covers the package." }}</p>
+        <h2 style="font-size:1.375rem;font-weight:900">{% if p.progress.all_signed %}You signed all {{ p.progress.total }} SOGs{% else %}Sign off once for all {{ p.progress.total }} SOGs{% endif %}</h2>
+        <p style="margin:8px 0 16px">{{ p.package.description|default:"Open each SOG and read it. When all are read, one confirmation covers the package." }}</p>
         <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="{{ p.progress.total }}" aria-valuenow="{{ p.progress.read }}"><span style="width:{% widthratio p.progress.read p.progress.total 100 %}%"></span></div>
         <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;gap:12px">
           <strong style="color:var(--white)">{{ p.progress.read }} of {{ p.progress.total }} read</strong>

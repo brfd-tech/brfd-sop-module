@@ -1,10 +1,10 @@
-# BRFD SOP Module: Status
+# BRFD SOG Module: Status
 
 Last updated: 2026-11-26 (Hub sign-in and server PDF added after Scott Pourciau approved Authlib and reportlab). Labels: **Confirmed**, **Recommendation**, **Assumption**, **Requires BRFD verification**.
 
 ## Live now
 
-Nothing is deployed. The module runs on Scott Pourciau's Mac only (`./run-dev.sh`), with fictional test people. See `MORNING-GUIDE.md` for how to start it and upload SOPs.
+Nothing is deployed. The module runs on Scott Pourciau's Mac only (`./run-dev.sh`), with fictional test people. See `MORNING-GUIDE.md` for how to start it and upload SOGs.
 
 ## Built (Phases 1 to 5, local)
 
@@ -13,15 +13,15 @@ Nothing is deployed. The module runs on Scott Pourciau's Mac only (`./run-dev.sh
 | Hub connection layer | Built with the Python standard library: roster pull (`pull_roster`), per-person access check (fail closed), roles. **Not tested against the real Hub** (the app is not registered yet). Tested with mocked answers. |
 | Hub sign-in (OpenID Connect) | **Built with Authlib, tested with a mocked Hub only.** Authorization code flow with PKCE S256, matching the Hub's settings (read from the Hub code). Needs `HUB_URL`, `HUB_CLIENT_ID`, `HUB_CLIENT_SECRET` (set by registering the app in the Hub admin). After the Hub answers: roster check, then the Hub per-person check (fail closed), then sign-in. **Never run against the real Hub yet.** Without those settings the local development page is the only way in, and it is closed when DEBUG is off. |
 | People and roles | Read-only roster copy keyed by employee ID. Administrator by role row (`make_admin`). Command tier computed from rank plus the Hub flag, grants nothing in v1. |
-| Documents | Sections 1 to 6, SOP numbers (Section.Number), "Formerly" numbers, versions that lock when published, one published version per SOP, retire (number never reused), parts split at each Heading 2. |
+| Documents | Sections 1 to 6, SOG numbers (Section.Number), "Formerly" numbers, versions that lock when published, one published version per SOG, retire (number never reused), parts split at each Heading 2. |
 | Editor | Rich text editor (reused from the prototype). Text cleaned on save by an in-house cleaner (`sop/text.py`, standard library). |
 | Import | Word (.docx), HTML, plain text. Many files at once. Old number read from the file name. PDF and .doc give a clear message. |
-| Reader | Home, search, sections, SOP page with jump list, earlier versions, text size buttons. Matches the Figma designs (Hub style, gradient tiles). |
+| Reader | Home, search, sections, SOG page with jump list, earlier versions, text size buttons. Matches the Figma designs (Hub style, gradient tiles). |
 | Search | Title and text, new and old numbers, synonyms, retired hidden unless asked. Plain substring matching, same on SQLite and PostgreSQL. |
 | Print and PDF | Print layout in the browser (Print button). Server-made PDF (PDF button, `/sop/<number>/pdf/`, also for earlier versions) with letterhead, number box, information strip, revision history, approval line, page numbers. Built-in Helvetica font, so text outside Western European characters may not print. Logo is not in the server PDF (SVG files). Checked by eye on one sample. |
-| Sign-off | Assignments at publish (everyone or filtered by rank, station, shift, division), due dates, one sign-off per person per version, locked after signing, Hub check at sign-off (fail closed), starting package (open each SOP, then one confirmation), "Needs your sign-off" lists. |
+| Sign-off | Assignments at publish (everyone or filtered by rank, station, shift, division), due dates, one sign-off per person per version, locked after signing, Hub check at sign-off (fail closed), starting package (open each SOG, then one confirmation), "Needs your sign-off" lists. |
 | Reports | Signed, not yet, overdue by station, shift, division or rank; who is missing; spreadsheet (CSV) export. |
-| Admin pages | SOP list, new, edit and publish, import, retire, packages, section names, search words, activity log. |
+| Admin pages | SOG list, new, edit and publish, import, retire, packages, section names, search words, activity log. |
 | Tests | 156 passing (`DJANGO_DEBUG=true python manage.py test`). Fictional data only. |
 
 ## Waiting on Scott Pourciau
@@ -33,12 +33,12 @@ Nothing is deployed. The module runs on Scott Pourciau's Mac only (`./run-dev.sh
 
 ## Open gates (from `BUILD-PLAN-v1.md`)
 
-G5 starting SOP section numbers and count; G6 Section 3 levels; G7 numbering restart approval (Fire Chief or designee); G8 sign-off confirmation standing (Fire Chief or designee and City-Parish legal); G9 source of starting text (partly answered: Word files by upload); G10 launch date and pilot group; G11 WordPress SOG pages; G12 real section names for Sections 1 to 6 (enter them under Manage, Section names).
+G5 starting SOG section numbers and count; G6 Section 3 levels; G7 numbering restart approval (Fire Chief or designee); G8 sign-off confirmation standing (Fire Chief or designee and City-Parish legal); G9 source of starting text (partly answered: Word files by upload); G10 launch date and pilot group; G11 WordPress SOG pages; G12 real section names for Sections 1 to 6 (enter them under Manage, Section names).
 
 ## Known limits and notes
 
-- Search uses substring matching, not full-text ranking. Good for hundreds of SOPs. [Recommendation to revisit at larger volume]
-- "Read" for the starting package means the SOP page was opened. [Assumption]
+- Search uses substring matching, not full-text ranking. Good for hundreds of SOGs. [Recommendation to revisit at larger volume]
+- "Read" for the starting package means the SOG page was opened. [Assumption]
 - The activity log is a plain record of actions, not the tamper-resistant chain from the prototype.
 - Published versions and sign-offs are protected in application code, not by database triggers. Use a database role without delete rights on the server. [Recommendation]
 - Command rank spellings (Deputy Fire Chief and so on) Require BRFD verification against the Hub rank list. The setting is `SOP_COMMAND_RANKS`.

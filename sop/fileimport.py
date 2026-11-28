@@ -1,4 +1,4 @@
-"""Turn an uploaded Word, HTML or text file into SOP text (HTML) using only the Python standard library.
+"""Turn an uploaded Word, HTML or text file into SOG text (HTML) using only the Python standard library.
 
 A Word file (.docx) is a zip of XML files. This reads the text, headings, bold, italic, underline, links,
 bullet and numbered lists, and tables. Images, text boxes, headers, footers and footnotes are not imported.
@@ -44,7 +44,7 @@ def split_filename(filename):
     m = FILENAME_NUMBER.match(stem)
     if m and m.group(2).strip():
         return m.group(1), m.group(2).strip()
-    return None, stem or "Untitled SOP"
+    return None, stem or "Untitled SOG"
 
 
 # ---------- Word (.docx) ----------
