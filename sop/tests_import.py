@@ -197,6 +197,17 @@ class ImportUploadTests(TestCase):
         self.assertEqual(again["action"], "unchanged")
         self.assertEqual(sop.versions.count(), 2)
 
+    def test_same_words_with_different_formatting_is_unchanged(self):
+        # A refresh from another source formats the text differently. Only changed words count as a change.
+        a = make_docx(para("Purpose", "Heading1") + para("Keep the hose dry."), STYLES, NUMBERING)
+        sop = services.import_upload(self.admin, None, self.upload("4.2.10 Rapid.docx", a))["sop"]
+        services.publish(self.admin, sop.draft_version)
+        html = b"<html><title>Rapid</title><body><h3>PURPOSE</h3><p><strong>Keep</strong> the hose, dry!</p></body></html>"
+        r = services.import_upload(self.admin, None, self.upload("4.2.10 Rapid.html", html))
+        self.assertEqual(r["action"], "unchanged")
+        sop.refresh_from_db()
+        self.assertIsNone(sop.draft_version)
+
     def test_retired_sog_is_skipped(self):
         a = make_docx(para("Text."), STYLES, NUMBERING)
         sop = services.import_upload(self.admin, None, self.upload("4.2.10 Rapid.docx", a))["sop"]
