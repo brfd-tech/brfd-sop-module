@@ -47,7 +47,7 @@ a:hover { color: var(--red-dark); }
 .brand { display: flex; align-items: center; gap: 16px; text-decoration: none; color: var(--white); }
 .brand img { height: 44px; width: auto; display: block; }
 .brand .rule { width: 1px; height: 28px; background: var(--tile-border); }
-.brand .word { font: 700 .75rem/1 var(--head); letter-spacing: .22em; text-transform: uppercase; color: var(--white); }
+.brand .word { font: 700 .75rem/1 var(--head); letter-spacing: .14em; text-transform: uppercase; color: var(--white); }
 .userbox { display: flex; align-items: center; gap: 14px; }
 .sizer { display: flex; gap: 6px; }
 .sizer button { background: none; border: 0; color: var(--tint); font: 500 .875rem var(--text); padding: 6px 8px; cursor: pointer; border-radius: 8px; }
@@ -225,6 +225,7 @@ textarea.rich { width: 100%; min-height: 420px; font: 400 .9375rem/1.5 monospace
   .doc { padding: 20px; }
   .page { padding: 20px 16px 40px; }
 }
+@media (max-width: 720px) { .brand .rule, .brand .word { display: none; } }
 @media (max-width: 520px) { .brand img { height: 36px; } .brand .rule, .brand .word { display: none; } .sizer { display: none; } }
 @media print {
   @page { size: letter; margin: 0.6in 0.6in 0.8in; }
