@@ -7,10 +7,13 @@
   <form class="card" method="post" enctype="multipart/form-data">
     {% csrf_token %}
     <div class="field"><label for="section">Put these SOGs in</label>
-      <select name="section" id="section">{% for s in sections %}<option value="{{ s.number }}">{{ s.label }}</option>{% endfor %}</select></div>
+      <select name="section" id="section"><option value="auto" selected>Detect from each file's number (recommended)</option>{% for s in sections %}<option value="{{ s.number }}">{{ s.label }}</option>{% endfor %}</select></div>
     <div class="field"><label for="files">Files</label><input class="input" type="file" id="files" name="files" multiple accept=".docx,.html,.htm,.txt,.md">
-      <span class="help">Word (.docx), HTML, or plain text. Up to 40 files, 15 MB each. Each file becomes a draft SOG. Nothing is published until you review it and press Publish.</span></div>
+      <span class="help">Word (.docx), HTML, or plain text. Up to {{ max_files }} files, 15 MB each. Each new file becomes a draft SOG. Nothing is published until you review it and press Publish.</span></div>
+    <div class="field"><label for="folder">Or choose a whole folder</label><input class="input" type="file" id="folder" name="files" webkitdirectory multiple>
+      <span class="help">Picks every file in the folder and its sub-folders at once (for example all section folders). Use one or the other, not both.</span></div>
     <div class="banner gray" style="margin:0 0 16px">
+      <strong>Safe to repeat.</strong> A file whose old number already exists does not create a second copy. If its text changed, the draft is updated, or for a published SOG a new draft version is opened for you to review. Unchanged files are left alone.<br><br>
       <strong>Tip:</strong> if a file name starts with the old number, like <code>4.2.10 Rapid Intervention Crew.docx</code>, the number is saved as "Formerly 4.2.10" and the rest becomes the title.
       PDF files cannot be read yet. Save them as Word files first, or paste the text into the editor.
     </div>
@@ -21,7 +24,8 @@
   <section class="card table-card"><div class="table-wrap"><table class="table"><thead><tr><th>New number</th><th>Title</th><th>File</th><th>Notes</th><th></th></tr></thead><tbody>
     {% for r in results %}
     <tr><td>{{ r.sop.number }}</td><td><a class="title" href="{% url 'admin_edit' sop_id=r.sop.pk %}">{{ r.sop.title }}</a>{% if r.old_number %}<br><span class="muted">Formerly {{ r.old_number }}</span>{% endif %}</td><td class="muted">{{ r.filename }}</td>
-      <td>{% for n in r.notes %}<span class="pill pill-orange">{{ n }}</span> {% empty %}<span class="pill pill-green">Imported</span>{% endfor %}</td>
+      <td>{% if r.action == "created" %}<span class="pill pill-green">New draft</span>{% elif r.action == "new-version" %}<span class="pill pill-orange">New draft version</span>{% elif r.action == "draft-updated" %}<span class="pill pill-orange">Draft updated</span>{% elif r.action == "unchanged" %}<span class="pill">Unchanged</span>{% else %}<span class="pill pill-solid-red">Skipped</span>{% endif %}
+        {% for n in r.notes %}<span class="pill pill-orange">{{ n }}</span> {% endfor %}</td>
       <td style="text-align:right"><a class="btn btn-outline" href="{% url 'admin_edit' sop_id=r.sop.pk %}">Review</a></td></tr>
     {% endfor %}
   </tbody></table></div></section>

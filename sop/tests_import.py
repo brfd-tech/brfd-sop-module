@@ -152,11 +152,60 @@ class ImportUploadTests(TestCase):
             services.import_upload(self.admin, section(4), self.upload("x.pdf", b"%PDF"))
         self.assertEqual(Sop.objects.count(), 0)
 
-    def test_duplicate_old_number_is_reported(self):
+    def test_same_old_number_and_same_text_is_unchanged_not_duplicated(self):
+        from sop.models import Sop
         data = make_docx(para("Text here."), STYLES, NUMBERING)
-        services.import_upload(self.admin, section(4), self.upload("4.2.10 One.docx", data))
+        first = services.import_upload(self.admin, section(4), self.upload("4.2.10 One.docx", data))
+        again = services.import_upload(self.admin, section(4), self.upload("4.2.10 One.docx", data))
+        self.assertEqual((first["action"], again["action"]), ("created", "unchanged"))
+        self.assertEqual(Sop.objects.count(), 1)
+
+    def test_section_is_detected_from_the_old_number(self):
+        data = make_docx(para("Text."), STYLES, NUMBERING)
+        r = services.import_upload(self.admin, None, self.upload("5.1.3 Smoking.docx", data))
+        self.assertEqual(r["sop"].number, "5.1")
+        self.assertEqual(r["sop"].section.number, 5)
+
+    def test_no_number_and_no_section_is_an_error(self):
+        data = make_docx(para("Text."), STYLES, NUMBERING)
         with self.assertRaises(RuleError):
-            services.import_upload(self.admin, section(4), self.upload("4.2.10 Two.docx", data))
+            services.import_upload(self.admin, None, self.upload("Notes.docx", data))
+
+    def test_changed_text_updates_an_existing_draft(self):
+        a = make_docx(para("Old text."), STYLES, NUMBERING)
+        b = make_docx(para("New text."), STYLES, NUMBERING)
+        sop = services.import_upload(self.admin, None, self.upload("4.2.10 Rapid.docx", a))["sop"]
+        r = services.import_upload(self.admin, None, self.upload("4.2.10 Rapid.docx", b))
+        self.assertEqual(r["action"], "draft-updated")
+        sop.refresh_from_db()
+        self.assertIn("New text.", sop.draft_version.body)
+        self.assertEqual(sop.versions.count(), 1)
+
+    def test_changed_text_for_a_published_sog_opens_a_new_draft_version(self):
+        a = make_docx(para("Old text."), STYLES, NUMBERING)
+        b = make_docx(para("New text."), STYLES, NUMBERING)
+        sop = services.import_upload(self.admin, None, self.upload("4.2.10 Rapid.docx", a))["sop"]
+        services.publish(self.admin, sop.draft_version)
+        r = services.import_upload(self.admin, None, self.upload("4.2.10 Rapid.docx", b))
+        self.assertEqual(r["action"], "new-version")
+        sop.refresh_from_db()
+        self.assertIn("Old text.", sop.published_version.body)      # the published version is untouched
+        self.assertIn("New text.", sop.draft_version.body)
+        self.assertEqual(sop.draft_version.number, 2)
+        # Running it again with the same file changes nothing more.
+        again = services.import_upload(self.admin, None, self.upload("4.2.10 Rapid.docx", b))
+        self.assertEqual(again["action"], "unchanged")
+        self.assertEqual(sop.versions.count(), 2)
+
+    def test_retired_sog_is_skipped(self):
+        a = make_docx(para("Text."), STYLES, NUMBERING)
+        sop = services.import_upload(self.admin, None, self.upload("4.2.10 Rapid.docx", a))["sop"]
+        services.publish(self.admin, sop.draft_version)
+        sop.refresh_from_db()
+        services.retire(self.admin, sop, "old")
+        r = services.import_upload(self.admin, None, self.upload("4.2.10 Rapid.docx",
+                                                                   make_docx(para("Other."), STYLES, NUMBERING)))
+        self.assertEqual(r["action"], "skipped")
 
     def test_import_into_draft_replaces_text(self):
         sop = services.create_sop(self.admin, section(4), "Mine")

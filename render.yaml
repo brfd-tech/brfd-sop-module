@@ -7,7 +7,7 @@ services:
     plan: 0.5c-512mb   # Same smallest paid instance the Hub uses. Recommendation; confirm in Render before creating.
     region: ohio       # Same region as the Hub, and as this module's own Neon project (AWS US East 2, Ohio).
     buildCommand: ./build.sh
-    startCommand: gunicorn config.wsgi:application
+    startCommand: gunicorn config.wsgi:application --timeout 180   # a whole-folder import can take a minute
     envVars:
       - key: PYTHON_VERSION
         value: 3.13.3
