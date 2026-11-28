@@ -164,3 +164,11 @@ class ImportUploadTests(TestCase):
         sop.draft_version.refresh_from_db()
         self.assertIn("New text", sop.draft_version.body)
         self.assertEqual(notes, [])
+
+
+class ImportOrderTests(SimpleTestCase):
+    def test_numeric_order_not_alphabetical(self):
+        names = ["2.1.10 A.docx", "2.1.2 B.docx", "2.1.1 C.docx", "2.10 D.docx", "2.9 E.docx", "z.docx", "a.docx"]
+        ordered = sorted(names, key=fileimport.import_order_key)
+        self.assertEqual(ordered, ["2.1.1 C.docx", "2.1.2 B.docx", "2.1.10 A.docx", "2.9 E.docx", "2.10 D.docx",
+                                   "a.docx", "z.docx"])
