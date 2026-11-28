@@ -398,6 +398,17 @@ def convert_upload(uploaded):
         raise RuleError(str(error)) from error
 
 
+def _same_words(a_html, b_html):
+    """True when two bodies have the same words, ignoring formatting, spacing and punctuation.
+
+    A refresh from another source (for example the website) formats the same text differently. Only a change
+    in the words should count as a change.
+    """
+    def squash(html):
+        return re.sub(r"[^a-z0-9]+", "", text.to_text(html or "").lower())
+    return squash(a_html) == squash(b_html)
+
+
 def import_upload(actor, section, uploaded):
     """Import one uploaded file. Nothing is published. Safe to run again with the same files.
 
@@ -407,7 +418,7 @@ def import_upload(actor, section, uploaded):
     - If a SOG already has that old number, nothing is duplicated:
         draft exists and text differs  -> the draft's text is replaced ("draft-updated")
         published and text differs     -> a new draft version is opened with the new text ("new-version")
-        text is the same               -> nothing changes ("unchanged")
+        the words are the same         -> nothing changes ("unchanged"); formatting differences are ignored
         retired                        -> nothing changes ("skipped")
     Returns a result dict with an `action` and the SOG.
     """
@@ -425,7 +436,7 @@ def import_upload(actor, section, uploaded):
             return {**result, "action": "skipped", "notes": result["notes"] + ["This SOG is retired. Nothing changed."]}
         draft, published = sop.draft_version, sop.published_version
         if draft:
-            if text.sanitize(draft.body) == new_body:
+            if _same_words(draft.body, new_body):
                 return {**result, "action": "unchanged"}
             save_draft(actor, draft, title=draft.title, body=new_body, effective_date=draft.effective_date,
                        change_note=draft.change_note, requires_signoff=draft.requires_signoff,
@@ -433,7 +444,7 @@ def import_upload(actor, section, uploaded):
             log_activity(actor, "file-imported", sop.number, f"{name} into draft v{draft.number}")
             return {**result, "action": "draft-updated"}
         if published:
-            if text.sanitize(published.body) == new_body:
+            if _same_words(published.body, new_body):
                 return {**result, "action": "unchanged"}
             draft = start_revision(actor, sop)
             save_draft(actor, draft, title=published.title, body=new_body, effective_date=published.effective_date,
