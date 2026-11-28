@@ -47,6 +47,17 @@ def split_filename(filename):
     return None, stem or "Untitled SOG"
 
 
+def import_order_key(filename):
+    """Sort key for a batch: old number in numeric order (2.1.2 before 2.1.10), then files with no number by name.
+
+    New numbers are handed out in the order files are imported, so the batch is sorted before importing.
+    """
+    old, title = split_filename(filename)
+    if old:
+        return (0, tuple(int(part) for part in old.split(".")), title.lower())
+    return (1, (), (title or filename or "").lower())
+
+
 # ---------- Word (.docx) ----------
 
 def _local(tag):

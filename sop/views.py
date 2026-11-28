@@ -11,7 +11,7 @@ from hubconnect.auth import administrator_required, reader_required
 from hubconnect.models import Person
 from hubconnect.roster import last_good_sync
 
-from . import pdf
+from . import fileimport, pdf
 from . import search as finder
 from . import services
 from .models import (ActivityLog, Package, Section, SignOff, SignOffAssignment, Sop, Synonym, Version)
@@ -320,7 +320,8 @@ def admin_import(request):
         elif len(files) > 40:
             messages.error(request, "Upload 40 files or fewer at a time.")
         else:
-            for f in files:
+            # New numbers are handed out in import order, so follow the old numbers (2.1.2 before 2.1.10).
+            for f in sorted(files, key=lambda upload: fileimport.import_order_key(upload.name)):
                 try:
                     results.append(services.import_upload(request.person, section, f))
                 except RuleError as error:

@@ -220,6 +220,18 @@ class AdminFlowTests(TestCase):
         self.assertContains(r, "Scan.pdf")
         self.assertContains(r, "PDF files cannot be read")
 
+    def test_import_follows_old_number_order_not_upload_order(self):
+        # A browser sends files alphabetically: 2.1.10 would come before 2.1.2. New numbers must follow old numbers.
+        names = ["2.1.10 Tenth.txt", "2.1.2 Second.txt", "2.1.1 First.txt", "Unnumbered.txt"]
+        self.client.post(reverse("admin_import"), {"section": "4", "files": [
+            SimpleUploadedFile(n, b"Some text.") for n in names]})
+        by_number = {s.old_numbers.first().number if s.old_numbers.exists() else None: s.number
+                     for s in Sop.objects.all()}
+        order = [Sop.objects.get(number=n).draft_version.title for n in sorted(
+            (s.number for s in Sop.objects.all()), key=lambda n: tuple(int(x) for x in n.split(".")))]
+        self.assertEqual(order, ["First", "Second", "Tenth", "Unnumbered"])
+        self.assertEqual(by_number["2.1.1"], "4.1")
+
     def test_load_text_from_file_into_draft(self):
         sop = services.create_sop(self.admin, section(4), "Mine")
         r = self.client.post(reverse("admin_edit", kwargs={"sop_id": sop.pk}),
