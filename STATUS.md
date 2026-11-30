@@ -6,7 +6,7 @@ Last updated: 2026-11-29 (test site deployed, Hub sign-in verified, 162 SOGs imp
 
 - **Confirmed:** a test site runs on Render at `https://brfd-sop-test.onrender.com` (service `brfd-sop-test`), with its own Neon project `brfd-sop-module`. Merging to `main` deploys it. The health check (`/healthz`) answers "ok".
 - **Confirmed:** Hub sign-in works against the real Hub. The Hub app record is "SOG Module" (slug `sop-module`), "Visible to all" is unchecked, and only Scott Pourciau has access. He is the only administrator.
-- **Confirmed:** the roster was pulled from the Hub (551 people). Refresh it from Render Shell with `python manage.py pull_roster`. It is not scheduled yet.
+- **Confirmed:** the roster was pulled from the Hub (551 people). Refresh it from Render Shell with `python manage.py pull_roster`. A daily refresh is defined in `render.yaml` as the cron job `brfd-sop-roster-refresh` (10:00 UTC). It runs only after Scott Pourciau creates it in Render and types its three secrets.
 - **Confirmed:** 162 SOGs are in as **drafts**: 161 imported from the Cowork files in `~/Desktop/SOG Import`, plus placeholder SOG 4.59 "Mechanical CPR - LUCAS Device" (Formerly 4.12.5), which holds the number until the real policy text is supplied. **Nothing is published.** Sections 1 to 6 do not have real names yet.
 - **Requires BRFD verification:** SOG content. The five SOGs with phone numbers (Formerly 3.1.19, 3.1.22, 3.1.23, 3.1.26, 5.1.7) were held back by the website pull tool for a person to check.
 
@@ -35,7 +35,7 @@ Last updated: 2026-11-29 (test site deployed, Hub sign-in verified, 162 SOGs imp
 2. **Review and publish a first group** with effective dates. Test sign-off with a second person.
 3. **Supply the real SOG 4.12.5 (LUCAS) policy text**, or decide to leave the placeholder. The 2026-50 memo found on the site is only a cover memo.
 4. **Check the five held-back SOGs** that contain phone numbers.
-5. **Housekeeping:** confirm the Hub API token was regenerated (it was shown once in a screenshot during setup), raise Neon's 1-day restore window, schedule the daily roster refresh in Render, and delete the five merged remote branches and the two scratch files in Downloads (`sog_pull.json`, the memo PDF).
+5. **Housekeeping:** confirm the Hub API token was regenerated (it was shown once in a screenshot during setup), raise Neon's 1-day restore window, create the daily roster refresh cron job in Render (steps in the pull request), and delete the five merged remote branches and the two scratch files in Downloads (`sog_pull.json`, the memo PDF).
 6. **Hosting go-ahead:** City-Parish IT to confirm Render and Neon for production. [Requires BRFD verification]
 
 ## Open gates (from `BUILD-PLAN-v1.md`)

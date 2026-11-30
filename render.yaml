@@ -27,3 +27,27 @@ services:
         sync: false   # From the Hub admin "Set up app sign-in"
       - key: HUB_CLIENT_SECRET
         sync: false   # From the Hub admin, shown once. Typed into Render by the project owner
+
+  # Daily roster refresh from the Hub. Reads the Hub roster into this module's read-only people table.
+  # Runs at 10:00 UTC (4:00 a.m. Central Standard, 5:00 a.m. Central Daylight). It does not touch SOGs or sign-offs.
+  - type: cron
+    name: brfd-sop-roster-refresh
+    runtime: python
+    plan: starter   # Recommendation; cron jobs are billed by run time. Confirm the price in Render before approving.
+    region: ohio
+    schedule: "0 10 * * *"
+    buildCommand: pip install -r requirements.txt
+    startCommand: python manage.py pull_roster
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.3
+      - key: DJANGO_DEBUG
+        value: "False"
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false   # Same Neon connection string as the web service. Typed into Render by the project owner
+      - key: HUB_URL
+        sync: false   # Same as the web service
+      - key: HUB_API_TOKEN
+        sync: false   # Same as the web service. Typed into Render by the project owner
