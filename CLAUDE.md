@@ -4,7 +4,7 @@ The BRFD SOG Module lets every Active Baton Rouge Fire Department member find an
 
 ## Where things stand
 
-- Phases 0 to 5 are built locally (documents, import, reader, search, print, sign-off, reports). Hub sign-in (Authlib, mocked tests only, not yet run against the real Hub) and server-made PDF (reportlab) are built. Read STATUS.md first for the current state and open items, and MORNING-GUIDE.md for how Scott runs it.
+- Phases 0 to 5 are built and deployed to a test site on Render (`brfd-sop-test`, merging to `main` deploys it). Hub sign-in (Authlib) has been verified against the real Hub, server-made PDF (reportlab) is built, and 162 SOGs are imported as drafts (nothing published). Read STATUS.md first for the current state and open items, and MORNING-GUIDE.md for how Scott runs it.
 - Plan and design files live in `~/BRFD SOP Management App` (the older prototype folder, kept as reference): `V1-SPEC.md`, `BUILD-PLAN-v1.md`, `DECISIONS.md`. The screen designs are in the Figma file "BRFD SOP Module v1 Screens".
 - The older prototype in `~/BRFD SOP Management App/app` is reference only. Do not edit it and do not copy its login, roster, groups, audit chain, routing or importer code.
 
