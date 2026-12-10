@@ -1,8 +1,20 @@
 """SOG data. Rules enforced here: a published version never changes, a sign-off never changes,
 and a number is never reused (retired SOGs keep their number)."""
+import re
+
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils import timezone
+
+SOG_NUMBER_RE = re.compile(r"^\d{1,3}(?:\.\d{1,4}){0,8}$")
+
+
+def number_sort_key(number):
+    """'4.2.10' -> '00004.00002.00010', so 4.2.9 sorts before 4.2.10 and 4.2 before 4.2.1."""
+    parts = (number or "").split(".")
+    if not all(p.isdigit() for p in parts):
+        return "99999." + (number or "")
+    return ".".join(f"{int(p):05d}" for p in parts)
 
 
 class Section(models.Model):
@@ -25,22 +37,33 @@ class Sop(models.Model):
     STATUS = [(DRAFT, "Draft"), (PUBLISHED, "Published"), (RETIRED, "Retired")]
 
     section = models.ForeignKey(Section, on_delete=models.PROTECT, related_name="sops")
+    # sequence only keeps section/sequence pairs unique; the number is what people see and is ordered by sort_key.
     sequence = models.PositiveIntegerField()
-    number = models.CharField(max_length=20, unique=True, editable=False)
+    # The SOG number members know (for example 4.2.10). Phase 1 keeps the department's current numbers
+    # (decision 2026-12-10). When no number is given, Section.Sequence is used.
+    number = models.CharField(max_length=40, unique=True)
+    sort_key = models.CharField(max_length=120, db_index=True, editable=False, default="")
     title = models.CharField(max_length=200)
     status = models.CharField(max_length=12, choices=STATUS, default=DRAFT)
+    # Review cycle. These describe the SOG, not a version, so they can change without a new version.
+    owner = models.CharField(max_length=120, blank=True, help_text="Who answers for this SOG's review, "
+                             "for example a division or position.")
+    review_due = models.DateField(null=True, blank=True, help_text="When this SOG is next due for review.")
+    last_reviewed = models.DateField(null=True, blank=True)
     created = models.DateTimeField(auto_now_add=True)
     updated = models.DateTimeField(auto_now=True)
 
     class Meta:
-        ordering = ["section__number", "sequence"]
+        ordering = ["section__number", "sort_key"]
         constraints = [models.UniqueConstraint(fields=["section", "sequence"], name="one_sop_per_section_sequence")]
 
     def __str__(self):
         return f"SOG {self.number} {self.title}"
 
     def save(self, *args, **kwargs):
-        self.number = f"{self.section.number}.{self.sequence}"
+        if not self.number:
+            self.number = f"{self.section.number}.{self.sequence}"
+        self.sort_key = number_sort_key(self.number)
         super().save(*args, **kwargs)
 
     @property
@@ -67,6 +90,26 @@ class OldNumber(models.Model):
 
     def __str__(self):
         return self.number
+
+
+class RelatedMemo(models.Model):
+    """A department memo that changed or explains this SOG between revisions (for example memo 2026-50).
+    Readers see it on the SOG page. The memo itself stays where it is published; this is a link."""
+
+    sop = models.ForeignKey(Sop, on_delete=models.CASCADE, related_name="memos")
+    memo_number = models.CharField(max_length=40)
+    title = models.CharField(max_length=200, blank=True)
+    memo_date = models.DateField(null=True, blank=True)
+    url = models.URLField(max_length=500, blank=True)
+    added_by = models.CharField(max_length=20, blank=True)
+    added = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-memo_date", "-memo_number"]
+        constraints = [models.UniqueConstraint(fields=["sop", "memo_number"], name="one_link_per_memo_per_sop")]
+
+    def __str__(self):
+        return f"Memo {self.memo_number}"
 
 
 class Version(models.Model):
@@ -171,7 +214,7 @@ class PackageItem(models.Model):
     order = models.PositiveIntegerField(default=0)
 
     class Meta:
-        ordering = ["order", "sop__section__number", "sop__sequence"]
+        ordering = ["order", "sop__section__number", "sop__sort_key"]
         constraints = [models.UniqueConstraint(fields=["package", "sop"], name="one_item_per_package_sop")]
 
 

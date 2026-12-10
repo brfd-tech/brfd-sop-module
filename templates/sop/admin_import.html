@@ -14,7 +14,7 @@
       <span class="help">Picks every file in the folder and its sub-folders at once (for example all section folders). Use one or the other, not both.</span></div>
     <div class="banner gray" style="margin:0 0 16px">
       <strong>Safe to repeat.</strong> A file whose old number already exists does not create a second copy. If its text changed, the draft is updated, or for a published SOG a new draft version is opened for you to review. Unchanged files are left alone.<br><br>
-      <strong>Tip:</strong> if a file name starts with the old number, like <code>4.2.10 Rapid Intervention Crew.docx</code>, the number is saved as "Formerly 4.2.10" and the rest becomes the title.
+      <strong>Tip:</strong> start each file name with the SOG's current number, like <code>4.2.10 Rapid Intervention Crew.docx</code>. The SOG keeps number 4.2.10 and the rest becomes the title. Importing the same file again updates that SOG instead of making a copy.
       PDF files cannot be read yet. Save them as Word files first, or paste the text into the editor.
     </div>
     <button class="btn btn-red btn-lg" type="submit">Import</button>
@@ -23,7 +23,7 @@
   {% if results %}
   <section class="card table-card"><div class="table-wrap"><table class="table"><thead><tr><th>New number</th><th>Title</th><th>File</th><th>Notes</th><th></th></tr></thead><tbody>
     {% for r in results %}
-    <tr><td>{{ r.sop.number }}</td><td><a class="title" href="{% url 'admin_edit' sop_id=r.sop.pk %}">{{ r.sop.title }}</a>{% if r.old_number %}<br><span class="muted">Formerly {{ r.old_number }}</span>{% endif %}</td><td class="muted">{{ r.filename }}</td>
+    <tr><td>{{ r.sop.number }}</td><td><a class="title" href="{% url 'admin_edit' sop_id=r.sop.pk %}">{{ r.sop.title }}</a>{% if r.old_number and r.old_number != r.sop.number %}<br><span class="muted">From file number {{ r.old_number }}</span>{% endif %}</td><td class="muted">{{ r.filename }}</td>
       <td>{% if r.action == "created" %}<span class="pill pill-green">New draft</span>{% elif r.action == "new-version" %}<span class="pill pill-orange">New draft version</span>{% elif r.action == "draft-updated" %}<span class="pill pill-orange">Draft updated</span>{% elif r.action == "unchanged" %}<span class="pill">Unchanged</span>{% else %}<span class="pill pill-solid-red">Skipped</span>{% endif %}
         {% for n in r.notes %}<span class="pill pill-orange">{{ n }}</span> {% endfor %}</td>
       <td style="text-align:right"><a class="btn btn-outline" href="{% url 'admin_edit' sop_id=r.sop.pk %}">Review</a></td></tr>

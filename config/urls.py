@@ -21,6 +21,7 @@ urlpatterns = [
     path("sop/<str:number>/pdf/", views.sop_pdf, name="sop_pdf"),
     path("sop/<str:number>/v/<int:vnum>/pdf/", views.sop_pdf, name="sop_version_pdf"),
     path("sop/<str:number>/v/<int:vnum>/", views.sop_version, name="sop_version"),
+    path("sop/<str:number>/compare/", views.sop_compare, name="sop_compare"),
     path("sop/<str:number>/sign/", views.sign, name="sign"),
     path("signed/<int:version_id>/", views.signed, name="signed"),
     path("my-signoffs/", views.my_signoffs, name="my_signoffs"),

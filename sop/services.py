@@ -3,6 +3,7 @@ import datetime
 import logging
 import re
 
+from django.conf import settings
 from django.db import IntegrityError, transaction
 from django.db.models import Max
 from django.utils import timezone
@@ -11,7 +12,8 @@ from hubconnect.hubclient import check_access
 from hubconnect.models import Person
 
 from . import fileimport, text
-from .models import (ActivityLog, OldNumber, Package, PackageItem, PackageSignOff, Part, ReadMark, Section,
+from .models import (SOG_NUMBER_RE, ActivityLog, OldNumber, Package, PackageItem, PackageSignOff, Part, ReadMark,
+                     RelatedMemo, Section,
                      SignOff, SignOffAssignment, Sop, Synonym, Version)
 
 log = logging.getLogger("sop")
@@ -39,8 +41,38 @@ def log_activity(actor, action, target="", detail=""):
 # ---------- numbering ----------
 
 def next_sequence(section):
-    """The next unused number in a section. Retired SOGs keep their number, so it is never reused."""
-    return (Sop.objects.filter(section=section).aggregate(m=Max("sequence"))["m"] or 0) + 1
+    """The next unused number in a section. Retired SOGs keep their number, so it is never reused.
+
+    With current numbers kept (4.2.10), the next number is past both the highest sequence and the highest
+    second part of any number in the section, so Section 4 holding 4.24.3 offers 4.25."""
+    sops = Sop.objects.filter(section=section)
+    highest = sops.aggregate(m=Max("sequence"))["m"] or 0
+    for number in sops.values_list("number", flat=True):
+        parts = number.split(".")
+        if len(parts) > 1 and parts[1].isdigit():
+            highest = max(highest, int(parts[1]))
+    return highest + 1
+
+
+def clean_number(section, number):
+    """Check a SOG number the administrator typed (or one read from a file name).
+
+    Phase 1 keeps the department's current numbers (decision 2026-12-10), so any dotted number is allowed
+    if it starts with its section's number and is not already used. Returns "" when no number was given.
+    """
+    number = (number or "").strip()
+    if not number:
+        return ""
+    if not SOG_NUMBER_RE.match(number):
+        raise RuleError(f'"{number}" is not a SOG number. Use numbers and dots, like 4.2.10.')
+    if number.split(".")[0] != str(section.number):
+        raise RuleError(f"SOG {number} does not start with the section number ({section.number}).")
+    if Sop.objects.filter(number=number).exists():
+        raise RuleError(f"Number {number} is already used (retired numbers are never reused).")
+    old = OldNumber.objects.select_related("sop").filter(number=number).first()
+    if old:
+        raise RuleError(f'{number} is already the "Formerly" number of {old.sop}.')
+    return number
 
 
 def _clean_old_numbers(numbers, sop=None):
@@ -71,18 +103,89 @@ def set_old_numbers(actor, sop, numbers):
     log_activity(actor, "old-numbers", sop.number, ", ".join(cleaned))
 
 
+# ---------- review cycle and related memos ----------
+
+def add_months(day, months):
+    """Same day of the month, `months` later; the last day of the month when that day does not exist."""
+    month_index = day.month - 1 + months
+    year, month = day.year + month_index // 12, month_index % 12 + 1
+    for d in (day.day, 30, 29, 28):
+        try:
+            return day.replace(year=year, month=month, day=d)
+        except ValueError:
+            continue
+
+
+def set_review_details(actor, sop, owner, review_due):
+    sop.owner = (owner or "").strip()[:120]
+    sop.review_due = review_due
+    sop.save(update_fields=["owner", "review_due", "updated"])
+    log_activity(actor, "review-details", sop.number,
+                 f"owner {sop.owner or 'not set'}; review due {review_due or 'not set'}")
+
+
+def mark_reviewed(actor, sop, reviewed_on=None):
+    """Record a review with no change to the text, and set the next review date one cycle later."""
+    reviewed_on = reviewed_on or timezone.localdate()
+    sop.last_reviewed = reviewed_on
+    sop.review_due = add_months(reviewed_on, settings.REVIEW_MONTHS)
+    sop.save(update_fields=["last_reviewed", "review_due", "updated"])
+    log_activity(actor, "reviewed", sop.number, f"reviewed {reviewed_on}; next review {sop.review_due}")
+
+
+def reviews_due(within_days=60):
+    """SOGs in use whose review is overdue or due within `within_days`, soonest first."""
+    limit = timezone.localdate() + datetime.timedelta(days=within_days)
+    return (Sop.objects.filter(status=Sop.PUBLISHED, review_due__isnull=False, review_due__lte=limit)
+            .select_related("section").order_by("review_due", "section__number", "sort_key"))
+
+
+MEMO_NUMBER_RE = re.compile(r"^[0-9A-Za-z][0-9A-Za-z.\-/ ]{0,39}$")
+
+
+def add_memo(actor, sop, memo_number, title="", memo_date=None, url=""):
+    memo_number = (memo_number or "").strip()
+    if not MEMO_NUMBER_RE.match(memo_number):
+        raise RuleError("Enter the memo number, for example 2026-50.")
+    url = (url or "").strip()
+    if url and not url.lower().startswith(("https://", "http://")):
+        raise RuleError("The memo link must start with https://")
+    if sop.memos.filter(memo_number=memo_number).exists():
+        raise RuleError(f"Memo {memo_number} is already linked to this SOG.")
+    memo = RelatedMemo.objects.create(sop=sop, memo_number=memo_number, title=(title or "").strip()[:200],
+                                      memo_date=memo_date, url=url[:500],
+                                      added_by=getattr(actor, "employee_id", "") or "")
+    log_activity(actor, "memo-linked", sop.number, f"memo {memo_number}")
+    return memo
+
+
+def remove_memo(actor, sop, memo_id):
+    memo = sop.memos.filter(pk=memo_id).first()
+    if memo is None:
+        raise RuleError("That memo link is not on this SOG.")
+    memo.delete()
+    log_activity(actor, "memo-unlinked", sop.number, f"memo {memo.memo_number}")
+
+
 # ---------- creating and editing ----------
 
-def create_sop(actor, section, title, sequence=None, effective_date=None, old_numbers=()):
+def create_sop(actor, section, title, sequence=None, effective_date=None, old_numbers=(), number=None):
+    """Create a SOG with its first draft. `number` keeps a current department number (4.2.10). Without it the
+    SOG gets Section.Sequence, the next unused number in the section."""
     title = (title or "").strip()
     if not title:
         raise RuleError("Enter a title.")
+    number = clean_number(section, number)
     sequence = sequence or next_sequence(section)
     if Sop.objects.filter(section=section, sequence=sequence).exists():
         raise RuleError(f"Number {section.number}.{sequence} is already used (retired numbers are never reused).")
+    if not number and Sop.objects.filter(number=f"{section.number}.{sequence}").exists():
+        raise RuleError(f"Number {section.number}.{sequence} is already used. Type the number to use.")
     cleaned = _clean_old_numbers(old_numbers)
+    if number in cleaned:
+        raise RuleError(f'{number} cannot be both the number and a "Formerly" number.')
     with transaction.atomic():
-        sop = Sop.objects.create(section=section, sequence=sequence, title=title)
+        sop = Sop.objects.create(section=section, sequence=sequence, title=title, number=number)
         Version.objects.create(sop=sop, number=1, title=title, effective_date=effective_date,
                                created_by=getattr(actor, "employee_id", ""))
         for n in cleaned:
@@ -179,6 +282,8 @@ def publish(actor, version):
         version.save()
         sop.title = version.title
         sop.status = Sop.PUBLISHED
+        if sop.review_due is None:
+            sop.review_due = add_months(version.effective_date or timezone.localdate(), settings.REVIEW_MONTHS)
         sop.save()
         SignOffAssignment.objects.filter(version__sop=sop, closed_at__isnull=True).exclude(version=version) \
             .update(closed_at=now)
@@ -294,7 +399,7 @@ def open_assignments(person):
                     version__sop__status=Sop.PUBLISHED)
             .exclude(version_id__in=signed)
             .select_related("version__sop").order_by("due_date", "version__sop__section__number",
-                                                     "version__sop__sequence"))
+                                                     "version__sop__sort_key"))
 
 
 def signed_list(person):
@@ -428,9 +533,14 @@ def import_upload(actor, section, uploaded):
     new_body = text.sanitize(converted.html)
     result = {"filename": name, "notes": converted.notes, "old_number": old_number}
 
-    existing = OldNumber.objects.select_related("sop").filter(number=old_number).first() if old_number else None
+    existing = None
+    if old_number:
+        existing = Sop.objects.filter(number=old_number).first()
+        if existing is None:
+            old = OldNumber.objects.select_related("sop").filter(number=old_number).first()
+            existing = old.sop if old else None
     if existing:
-        sop = existing.sop
+        sop = existing
         result["sop"] = sop
         if sop.status == Sop.RETIRED:
             return {**result, "action": "skipped", "notes": result["notes"] + ["This SOG is retired. Nothing changed."]}
@@ -458,7 +568,8 @@ def import_upload(actor, section, uploaded):
         if section is None:
             raise RuleError("Could not tell the section: the file name has no number that starts with a section "
                             "number. Choose a section and import this file by itself.")
-    sop = create_sop(actor, section, title, old_numbers=[old_number] if old_number else [])
+    # Phase 1 keeps current numbers: the number in the file name becomes the SOG number (not "Formerly").
+    sop = create_sop(actor, section, title, number=old_number or None)
     draft = sop.draft_version
     save_draft(actor, draft, title=title, body=converted.html)
     log_activity(actor, "file-imported", sop.number, f"{name}")

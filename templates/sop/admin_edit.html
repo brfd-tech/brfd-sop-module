@@ -49,6 +49,7 @@
             {% endfor %}
           </details>
         </div>
+        {% if published %}<p style="margin:0 0 10px"><a href="{% url 'sop_compare' number=sop.number %}?to=draft" style="color:var(--white);font-weight:600">Compare this draft with the published version</a> <span style="font-size:.8125rem;color:var(--tint)">(save first)</span></p>{% endif %}
         <button class="btn btn-red btn-lg btn-block" type="submit" form="edit-form" name="action" value="publish">Publish <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button>
         <p style="font-size:.8125rem;margin:10px 0 0">Publishing makes this version visible to everyone. It cannot be edited after that. A change makes a new version.</p>
       </section>
@@ -81,6 +82,38 @@
     </aside>
   </div>
   {% endif %}
+  <div class="row" style="margin-top:20px">
+    <section class="card grow" aria-labelledby="review-h">
+      <h2 class="eyebrow" id="review-h">Review</h2>
+      <p class="muted" style="margin-top:0">Every SOG has an owner and a next review date. Changing these does not make a new version.{% if sop.last_reviewed %} Last reviewed {{ sop.last_reviewed|date:"M j, Y" }}.{% endif %}</p>
+      <form method="post">{% csrf_token %}
+        <div class="field"><label for="owner">Owner</label><input type="text" id="owner" name="owner" maxlength="120" value="{{ sop.owner }}" placeholder="For example, Training Division"></div>
+        <div class="field"><label for="review_due">Next review</label><input type="date" id="review_due" name="review_due" value="{{ sop.review_due|date:'Y-m-d' }}"></div>
+        <button class="btn btn-outline" type="submit" name="action" value="review_details">Save review details</button>
+      </form>
+      {% if sop.status == 'published' %}
+      <form method="post" style="margin-top:16px">{% csrf_token %}
+        <div class="field"><label for="reviewed_on">Reviewed with no change on</label><input type="date" id="reviewed_on" name="reviewed_on"></div>
+        <button class="btn btn-outline" type="submit" name="action" value="mark_reviewed">Record review</button>
+        <span class="help">Sets the next review one cycle later. If the text needs a change, start a new version instead.</span>
+      </form>{% endif %}
+    </section>
+    <section class="card grow" aria-labelledby="memos-h">
+      <h2 class="eyebrow" id="memos-h">Related memos</h2>
+      <p class="muted" style="margin-top:0">Memos that changed or explain this SOG. Readers see them on the SOG page.</p>
+      {% for m in memos %}
+      <div class="list-row"><span class="pill pill-red">{{ m.memo_number }}</span><span class="grow">{% if m.url %}<a href="{{ m.url }}" target="_blank" rel="noopener">{{ m.title|default:"Memo" }}</a>{% else %}{{ m.title|default:"Memo" }}{% endif %}{% if m.memo_date %}<br><span class="muted">{{ m.memo_date|date:"M j, Y" }}</span>{% endif %}</span>
+        <form method="post">{% csrf_token %}<input type="hidden" name="memo_id" value="{{ m.pk }}"><button class="btn btn-outline" type="submit" name="action" value="remove_memo">Remove</button></form></div>
+      {% empty %}<p class="muted">No memos linked.</p>{% endfor %}
+      <form method="post" style="margin-top:16px">{% csrf_token %}
+        <div class="field"><label for="memo_number">Memo number</label><input type="text" id="memo_number" name="memo_number" maxlength="40" placeholder="2026-50" required></div>
+        <div class="field"><label for="memo_title">Subject</label><input type="text" id="memo_title" name="memo_title" maxlength="200"></div>
+        <div class="field"><label for="memo_date">Memo date</label><input type="date" id="memo_date" name="memo_date"></div>
+        <div class="field"><label for="memo_url">Link to the memo (optional)</label><input type="url" id="memo_url" name="memo_url" maxlength="500" placeholder="https://"></div>
+        <button class="btn btn-outline" type="submit" name="action" value="add_memo">Link memo</button>
+      </form>
+    </section>
+  </div>
 </div>
 {% endblock %}
 {% block scripts %}{% if draft %}<script src="{% static 'sop/js/editor.js' %}"></script>{% endif %}{% endblock %}

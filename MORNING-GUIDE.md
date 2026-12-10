@@ -18,7 +18,7 @@ The database is clean: 10 fictional people, 6 empty sections, no SOGs.
 
 1. Click **Manage**, then **Import files**.
 2. Pick the section, then choose your files. Word (.docx), HTML, and plain text work. You can pick up to 40 at once.
-3. **Name files with the old number first** if you want the old number saved. A file named `4.2.10 Rapid Intervention Crew.docx` becomes SOG 4.1 titled "Rapid Intervention Crew" with "Formerly 4.2.10". Search finds it by either number.
+3. **Start each file name with the SOG's current number.** A file named `4.2.10 Rapid Intervention Crew.docx` becomes SOG 4.2.10 titled "Rapid Intervention Crew". Phase 1 keeps the department's current numbers (decision 2026-12-10). Importing the same file again updates that SOG instead of making a copy.
 4. Every file becomes a **draft**. Nothing is visible to readers yet.
 5. Open each draft with **Review**. Check the text, fix anything in the editor, set the effective date, then press **Publish**.
 

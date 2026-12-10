@@ -5,12 +5,14 @@ from django.contrib import messages
 from django.db.models import Count, Q
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from hubconnect.auth import administrator_required, reader_required
+from hubconnect.auth import administrator_required, is_administrator, reader_required
 from hubconnect.models import Person
 from hubconnect.roster import last_good_sync
 
+from . import compare as redline
 from . import fileimport, pdf
 from . import search as finder
 from . import services
@@ -63,7 +65,7 @@ def home(request):
             packages.append({"package": package, "progress": progress})
     return render(request, "sop/home.html", {
         "open_items": open_items, "recent": recent, "sections": Section.objects.all(), "packages": packages,
-        "today": datetime.date.today(),
+        "today": timezone.localdate(),
     })
 
 
@@ -115,6 +117,7 @@ def _reader_context(request, sop, version, earlier=False):
         "old_numbers": [o.number for o in sop.old_numbers.all()],
         "earlier_versions": sop.versions.filter(status=Version.SUPERSEDED).order_by("-number"),
         "formerly_hit": request.GET.get("formerly", ""),
+        "memos": list(sop.memos.all()),
     }
 
 
@@ -148,6 +151,37 @@ def sop_pdf(request, number, vnum=None):
     response["Content-Disposition"] = f'inline; filename="BRFD-SOG-{sop.number}-v{version.number}.pdf"'
     response["Cache-Control"] = "private, no-store"
     return response
+
+
+@reader_required
+def sop_compare(request, number):
+    """What changed between two versions. Readers compare published and earlier versions. An administrator
+    may also compare the draft (?to=draft) before publishing it."""
+    sop = get_object_or_404(Sop, number=number)
+    admin = is_administrator(request)
+    if not admin and (not sop.is_viewable or sop.published_version is None):
+        raise Http404("No such SOG.")
+    shown = sop.versions.all() if admin else sop.versions.exclude(status=Version.DRAFT)
+    versions = list(shown.order_by("-number"))
+    if len(versions) < 2:
+        raise Http404("This SOG has only one version.")
+
+    def pick(value, default):
+        if value == "draft" and admin:
+            return sop.draft_version or default
+        try:
+            return next(v for v in versions if v.number == int(value))
+        except (TypeError, ValueError, StopIteration):
+            return default
+
+    newer = pick(request.GET.get("to"), sop.published_version or versions[0])
+    older_default = next((v for v in versions if v.number < newer.number), versions[-1])
+    older = pick(request.GET.get("from"), older_default)
+    if older.number > newer.number:
+        older, newer = newer, older
+    result = redline.compare(older.body, newer.body)
+    return render(request, "sop/compare.html", {"sop": sop, "older": older, "newer": newer, "versions": versions,
+                                                "result": result})
 
 
 @reader_required
@@ -190,7 +224,7 @@ def my_signoffs(request):
     return render(request, "sop/my_signoffs.html", {
         "tab": tab, "open_items": services.open_assignments(request.person),
         "signed_items": services.signed_list(request.person), "packages": packages,
-        "today": datetime.date.today(),
+        "today": timezone.localdate(),
     })
 
 
@@ -228,12 +262,16 @@ def admin_sops(request):
         sops = sops.filter(Q(title__icontains=q) | Q(number__icontains=q) | Q(old_numbers__number__icontains=q)).distinct()
     if status in (Sop.DRAFT, Sop.PUBLISHED, Sop.RETIRED):
         sops = sops.filter(status=status)
+    elif status == "review":
+        sops = sops.filter(pk__in=services.reviews_due().values("pk")).order_by("review_due")
     rows = []
     for s in sops:
         v = s.published_version
         rows.append({"sop": s, "version": v, "draft": s.draft_version,
                      "needs_signoff": bool(v and v.requires_signoff)})
     return render(request, "sop/admin_list.html", {"rows": rows, "q": q, "status": status,
+                                                   "reviews_due": services.reviews_due().count(),
+                                                   "today": timezone.localdate(),
                                                    "sync": last_good_sync(), "people_count": Person.objects.count()})
 
 
@@ -246,7 +284,8 @@ def admin_new(request):
             sop = services.create_sop(
                 request.person, section, request.POST.get("title", ""),
                 effective_date=_date(request.POST.get("effective_date"), "Effective date"),
-                old_numbers=_lines(request.POST.get("old_numbers")))
+                old_numbers=_lines(request.POST.get("old_numbers")),
+                number=request.POST.get("number", ""))
             messages.success(request, f"Created SOG {sop.number}. Add the text, then publish.")
             return redirect("admin_edit", sop_id=sop.pk)
         except (RuleError, ValueError) as error:
@@ -280,6 +319,25 @@ def admin_edit(request, sop_id):
                 messages.success(request, "Text loaded from the file. Review it, then save or publish."
                                  + (" " + " ".join(notes) if notes else ""))
                 return redirect("admin_edit", sop_id=sop.pk)
+            if action == "review_details":
+                services.set_review_details(request.person, sop, request.POST.get("owner", ""),
+                                            _date(request.POST.get("review_due"), "Next review"))
+                messages.success(request, "Review details saved.")
+                return redirect("admin_edit", sop_id=sop.pk)
+            if action == "mark_reviewed":
+                services.mark_reviewed(request.person, sop, _date(request.POST.get("reviewed_on"), "Reviewed on"))
+                messages.success(request, f"Review recorded. Next review {sop.review_due:%b %d, %Y}.")
+                return redirect("admin_edit", sop_id=sop.pk)
+            if action == "add_memo":
+                services.add_memo(request.person, sop, request.POST.get("memo_number", ""),
+                                  request.POST.get("memo_title", ""),
+                                  _date(request.POST.get("memo_date"), "Memo date"), request.POST.get("memo_url", ""))
+                messages.success(request, "Memo linked.")
+                return redirect("admin_edit", sop_id=sop.pk)
+            if action == "remove_memo":
+                services.remove_memo(request.person, sop, request.POST.get("memo_id"))
+                messages.success(request, "Memo link removed.")
+                return redirect("admin_edit", sop_id=sop.pk)
             if action in ("save", "publish"):
                 if draft is None:
                     raise RuleError("There is no draft to save.")
@@ -307,6 +365,7 @@ def admin_edit(request, sop_id):
         "audience_options": options,
         "audience_keys": [(k, options[k], (draft.audience or {}).get(k, []) if draft else []) for k in services.AUDIENCE_KEYS],
         "history": sop.versions.exclude(status=Version.DRAFT).order_by("-number"),
+        "memos": sop.memos.all(),
     })
 
 
@@ -362,7 +421,7 @@ def admin_retire(request, sop_id):
 @administrator_required
 def admin_report_pick(request):
     versions = (Version.objects.filter(status=Version.PUBLISHED, requires_signoff=True)
-                .select_related("sop").order_by("sop__section__number", "sop__sequence"))
+                .select_related("sop").order_by("sop__section__number", "sop__sort_key"))
     return render(request, "sop/report_pick.html", {"versions": versions})
 
 

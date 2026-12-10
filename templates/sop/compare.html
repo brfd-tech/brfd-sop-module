@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}What changed in SOG {{ sop.number }} | BRFD SOGs{% endblock %}
+{% block content %}
+<p class="no-print" style="margin-bottom:16px"><a href="{% url 'section_detail' number=sop.section.number %}" style="text-decoration:none;font-weight:500;color:var(--muted)">{{ sop.section.label }}</a> <span class="muted">/</span> {% if sop.published_version %}<a href="{% url 'sop_detail' number=sop.number %}" style="text-decoration:none;font-weight:500;color:var(--muted)">SOG {{ sop.number }}</a>{% else %}SOG {{ sop.number }}{% endif %} <span class="muted">/</span> <strong>What changed</strong></p>
+<div class="stack" style="max-width:860px;margin:0 auto;gap:20px">
+  <section class="tile hero" style="padding:28px 32px">
+    <p class="eyebrow">SOG {{ sop.number }}</p>
+    <h1 style="font-size:1.75rem">What changed: {{ newer.title }}</h1>
+    <hr class="rule">
+    <p style="color:var(--tint);margin:0">Version {{ older.number }}{% if older.effective_date %} (effective {{ older.effective_date|date:"M j, Y" }}){% endif %} compared with version {{ newer.number }}{% if newer.status == 'draft' %} (draft, not published){% elif newer.effective_date %} (effective {{ newer.effective_date|date:"M j, Y" }}){% endif %}.</p>
+    {% if newer.change_note %}<p style="color:var(--white);margin:8px 0 0"><strong>What changed:</strong> {{ newer.change_note }}</p>{% endif %}
+  </section>
+
+  <form class="card no-print" method="get" style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end">
+    <div class="field" style="margin:0"><label for="from">Older</label>
+      <select id="from" name="from">{% for v in versions %}<option value="{{ v.number }}"{% if v.pk == older.pk %} selected{% endif %}>Version {{ v.number }}{% if v.status == 'draft' %} (draft){% endif %}</option>{% endfor %}</select></div>
+    <div class="field" style="margin:0"><label for="to">Newer</label>
+      <select id="to" name="to">{% for v in versions %}<option value="{% if v.status == 'draft' %}draft{% else %}{{ v.number }}{% endif %}"{% if v.pk == newer.pk %} selected{% endif %}>Version {{ v.number }}{% if v.status == 'draft' %} (draft){% endif %}</option>{% endfor %}</select></div>
+    <button class="btn btn-outline" type="submit">Compare</button>
+    <button type="button" class="btn btn-outline" data-print>Print</button>
+  </form>
+
+  <article class="card doc redline">
+    <div class="redline-key muted" style="margin-bottom:14px">
+      <span><del class="rl-del">Removed text</del></span><span><ins class="rl-ins">New text</ins></span>
+      <span>{{ result.changed }} changed, {{ result.added }} added, {{ result.removed }} removed paragraph{{ result.removed|pluralize }}</span>
+    </div>
+    {% for row in result.rows %}<p class="rl-row-{{ row.kind }}">{{ row.html|safe }}</p>
+    {% empty %}<p class="muted">Neither version has text.</p>{% endfor %}
+    {% if not result.changed and not result.added and not result.removed %}<p class="muted">The words are the same in both versions. Only formatting may differ.</p>{% endif %}
+  </article>
+  <p class="muted" style="font-size:.875rem">This view compares words only. Pictures, tables and formatting are not compared. The official text is the version page itself.</p>
+</div>
+{% endblock %}

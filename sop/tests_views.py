@@ -220,24 +220,29 @@ class AdminFlowTests(TestCase):
         self.assertContains(r, "Scan.pdf")
         self.assertContains(r, "PDF files cannot be read")
 
-    def test_import_follows_old_number_order_not_upload_order(self):
-        # A browser sends files alphabetically: 2.1.10 would come before 2.1.2. New numbers must follow old numbers.
+    def test_import_keeps_the_numbers_in_the_file_names(self):
         names = ["2.1.10 Tenth.txt", "2.1.2 Second.txt", "2.1.1 First.txt", "Unnumbered.txt"]
-        self.client.post(reverse("admin_import"), {"section": "4", "files": [
+        self.client.post(reverse("admin_import"), {"section": "2", "files": [
             SimpleUploadedFile(n, b"Some text.") for n in names]})
-        by_number = {s.old_numbers.first().number if s.old_numbers.exists() else None: s.number
-                     for s in Sop.objects.all()}
-        order = [Sop.objects.get(number=n).draft_version.title for n in sorted(
-            (s.number for s in Sop.objects.all()), key=lambda n: tuple(int(x) for x in n.split(".")))]
-        self.assertEqual(order, ["First", "Second", "Tenth", "Unnumbered"])
-        self.assertEqual(by_number["2.1.1"], "4.1")
+        self.assertEqual([s.draft_version.title for s in Sop.objects.all()],   # natural order: 2.1.2 before 2.1.10
+                         ["First", "Second", "Tenth", "Unnumbered"])
+        self.assertEqual(list(Sop.objects.values_list("number", flat=True)), ["2.1.1", "2.1.2", "2.1.10", "2.4"])
+
+    def test_new_sog_keeps_a_typed_current_number(self):
+        r = self.client.post(reverse("admin_new"), {"section": "3", "title": "Fictional Work Schedule",
+                                                    "number": "3.1.22"}, follow=True)
+        self.assertContains(r, "Created SOG 3.1.22")
+        r = self.client.post(reverse("admin_new"), {"section": "3", "title": "Again", "number": "3.1.22"})
+        self.assertContains(r, "already used")
+        r = self.client.post(reverse("admin_new"), {"section": "3", "title": "Wrong", "number": "4.1"})
+        self.assertContains(r, "does not start with the section number")
 
     def test_whole_folder_import_detects_sections_orders_globally_and_is_repeatable(self):
         files = lambda: [SimpleUploadedFile(n, b"Text for " + n.encode()) for n in
                          ["5.1.1 Five.txt", "2.1.10 Ten.txt", "2.1.2 Two.txt", ".DS_Store"]]
         self.client.post(reverse("admin_import"), {"section": "auto", "files": files()})
-        self.assertEqual(sorted(Sop.objects.values_list("number", flat=True)), ["2.1", "2.2", "5.1"])
-        self.assertEqual(Sop.objects.get(number="2.1").draft_version.title, "Two")
+        self.assertEqual(sorted(Sop.objects.values_list("number", flat=True)), ["2.1.10", "2.1.2", "5.1.1"])
+        self.assertEqual(Sop.objects.get(number="2.1.2").draft_version.title, "Two")
         r = self.client.post(reverse("admin_import"), {"section": "auto", "files": files()})
         self.assertEqual(Sop.objects.count(), 3)                  # nothing duplicated
         self.assertContains(r, "3 unchanged")

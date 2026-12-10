@@ -67,8 +67,16 @@
         <div><dt>Version</dt><dd>{{ version.number }}</dd></div>
         <div><dt>Section</dt><dd>{{ sop.section.number }}</dd></div>
         {% if old_numbers %}<div><dt>Formerly</dt><dd>{{ old_numbers|join:", " }}</dd></div>{% endif %}
+        {% if sop.owner %}<div><dt>Owner</dt><dd>{{ sop.owner }}</dd></div>{% endif %}
+        {% if sop.review_due %}<div><dt>Next review</dt><dd>{{ sop.review_due|date:"M j, Y" }}</dd></div>{% endif %}
       </dl>
     </section>
+    {% if memos %}
+    <section class="card" aria-labelledby="memos">
+      <h2 class="eyebrow" id="memos">Related memos</h2>
+      {% for m in memos %}<div class="list-row"><span class="pill pill-red">{{ m.memo_number }}</span><span class="grow">{% if m.url %}<a href="{{ m.url }}" target="_blank" rel="noopener">{{ m.title|default:"Memo" }}</a>{% else %}{{ m.title|default:"Memo" }}{% endif %}{% if m.memo_date %}<br><span class="muted">{{ m.memo_date|date:"M j, Y" }}</span>{% endif %}</span></div>{% endfor %}
+    </section>
+    {% endif %}
     {% if can_sign %}
     <section class="tile topred" aria-labelledby="signoff" style="padding:22px">
       <p class="eyebrow" id="signoff">Sign off</p>
@@ -85,6 +93,7 @@
     {% if earlier_versions %}
     <section class="card" aria-labelledby="earlier">
       <h2 class="eyebrow" id="earlier">Earlier versions</h2>
+      <p style="margin:0 0 10px"><a href="{% url 'sop_compare' number=sop.number %}{% if earlier %}?to={{ version.number }}{% endif %}" style="color:var(--red);font-weight:600">See what changed</a></p>
       {% for v in earlier_versions %}
       <div class="list-row"><span class="pill pill-red">v{{ v.number }}</span><span class="grow muted">{{ v.published_at|date:"M j, Y" }}</span><a class="t" style="color:var(--red)" href="{% url 'sop_version' number=sop.number vnum=v.number %}">View</a></div>
       {% endfor %}
