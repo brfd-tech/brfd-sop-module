@@ -49,6 +49,7 @@
             {% endfor %}
           </details>
         </div>
+        {% if published %}<p style="margin:0 0 10px"><a href="{% url 'sop_compare' number=sop.number %}?to=draft" style="color:var(--white);font-weight:600">Compare this draft with the published version</a> <span style="font-size:.8125rem;color:var(--tint)">(save first)</span></p>{% endif %}
         <button class="btn btn-red btn-lg btn-block" type="submit" form="edit-form" name="action" value="publish">Publish <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button>
         <p style="font-size:.8125rem;margin:10px 0 0">Publishing makes this version visible to everyone. It cannot be edited after that. A change makes a new version.</p>
       </section>

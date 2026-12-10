@@ -261,3 +261,11 @@ textarea.rich { width: 100%; min-height: 420px; font: 400 .9375rem/1.5 monospace
 .rt-area h3 { margin: 14px 0 6px; font-size: 1rem; }
 .rt-area table { border-collapse: collapse; width: 100%; }
 .rt-area th, .rt-area td { border: 1px solid var(--line); padding: 6px 8px; min-width: 40px; }
+
+/* Compare versions (redline): deleted text red with strikethrough, new text highlighted. */
+.redline p { margin: 0 0 10px; }
+.redline .rl-row-same { color: var(--muted); }
+.rl-del { color: var(--red-dark); text-decoration: line-through; background: var(--red-tint); }
+.rl-ins { text-decoration: none; background: #fff3a3; color: var(--navy-deep); }
+.redline-key { display: flex; gap: 16px; flex-wrap: wrap; font-size: .875rem; }
+@media print { .rl-del, .rl-ins { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }

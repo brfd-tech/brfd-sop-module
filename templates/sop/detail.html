@@ -85,6 +85,7 @@
     {% if earlier_versions %}
     <section class="card" aria-labelledby="earlier">
       <h2 class="eyebrow" id="earlier">Earlier versions</h2>
+      <p style="margin:0 0 10px"><a href="{% url 'sop_compare' number=sop.number %}{% if earlier %}?to={{ version.number }}{% endif %}" style="color:var(--red);font-weight:600">See what changed</a></p>
       {% for v in earlier_versions %}
       <div class="list-row"><span class="pill pill-red">v{{ v.number }}</span><span class="grow muted">{{ v.published_at|date:"M j, Y" }}</span><a class="t" style="color:var(--red)" href="{% url 'sop_version' number=sop.number vnum=v.number %}">View</a></div>
       {% endfor %}

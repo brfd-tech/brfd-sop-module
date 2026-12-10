@@ -7,10 +7,11 @@ from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
-from hubconnect.auth import administrator_required, reader_required
+from hubconnect.auth import administrator_required, is_administrator, reader_required
 from hubconnect.models import Person
 from hubconnect.roster import last_good_sync
 
+from . import compare as redline
 from . import fileimport, pdf
 from . import search as finder
 from . import services
@@ -148,6 +149,37 @@ def sop_pdf(request, number, vnum=None):
     response["Content-Disposition"] = f'inline; filename="BRFD-SOG-{sop.number}-v{version.number}.pdf"'
     response["Cache-Control"] = "private, no-store"
     return response
+
+
+@reader_required
+def sop_compare(request, number):
+    """What changed between two versions. Readers compare published and earlier versions. An administrator
+    may also compare the draft (?to=draft) before publishing it."""
+    sop = get_object_or_404(Sop, number=number)
+    admin = is_administrator(request)
+    if not admin and (not sop.is_viewable or sop.published_version is None):
+        raise Http404("No such SOG.")
+    shown = sop.versions.all() if admin else sop.versions.exclude(status=Version.DRAFT)
+    versions = list(shown.order_by("-number"))
+    if len(versions) < 2:
+        raise Http404("This SOG has only one version.")
+
+    def pick(value, default):
+        if value == "draft" and admin:
+            return sop.draft_version or default
+        try:
+            return next(v for v in versions if v.number == int(value))
+        except (TypeError, ValueError, StopIteration):
+            return default
+
+    newer = pick(request.GET.get("to"), sop.published_version or versions[0])
+    older_default = next((v for v in versions if v.number < newer.number), versions[-1])
+    older = pick(request.GET.get("from"), older_default)
+    if older.number > newer.number:
+        older, newer = newer, older
+    result = redline.compare(older.body, newer.body)
+    return render(request, "sop/compare.html", {"sop": sop, "older": older, "newer": newer, "versions": versions,
+                                                "result": result})
 
 
 @reader_required
