@@ -246,7 +246,8 @@ def admin_new(request):
             sop = services.create_sop(
                 request.person, section, request.POST.get("title", ""),
                 effective_date=_date(request.POST.get("effective_date"), "Effective date"),
-                old_numbers=_lines(request.POST.get("old_numbers")))
+                old_numbers=_lines(request.POST.get("old_numbers")),
+                number=request.POST.get("number", ""))
             messages.success(request, f"Created SOG {sop.number}. Add the text, then publish.")
             return redirect("admin_edit", sop_id=sop.pk)
         except (RuleError, ValueError) as error:
@@ -362,7 +363,7 @@ def admin_retire(request, sop_id):
 @administrator_required
 def admin_report_pick(request):
     versions = (Version.objects.filter(status=Version.PUBLISHED, requires_signoff=True)
-                .select_related("sop").order_by("sop__section__number", "sop__sequence"))
+                .select_related("sop").order_by("sop__section__number", "sop__sort_key"))
     return render(request, "sop/report_pick.html", {"versions": versions})
 
 

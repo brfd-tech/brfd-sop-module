@@ -5,6 +5,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import SimpleTestCase, TestCase
 
 from sop import fileimport, services
+from sop.models import Sop
 from sop.services import RuleError
 from sop.testutils import NUMBERING, STYLES, make_docx, make_person, para, section
 
@@ -129,14 +130,14 @@ class ImportUploadTests(TestCase):
     def upload(self, name, data):
         return SimpleUploadedFile(name, data)
 
-    def test_docx_becomes_a_draft_with_old_number(self):
+    def test_docx_becomes_a_draft_with_its_current_number(self):
         data = make_docx(para("Purpose", "Heading1") + para("Text here."), STYLES, NUMBERING)
         result = services.import_upload(self.admin, section(4), self.upload("4.2.10 Rapid Intervention Crew.docx", data))
         sop = result["sop"]
         self.assertEqual(sop.status, "draft")
-        self.assertEqual(sop.number, "4.1")
+        self.assertEqual(sop.number, "4.2.10")              # current numbers are kept (decision 2026-12-10)
         self.assertEqual(sop.title, "Rapid Intervention Crew")
-        self.assertEqual(list(sop.old_numbers.values_list("number", flat=True)), ["4.2.10"])
+        self.assertFalse(sop.old_numbers.exists())
         self.assertIn("<h2>Purpose</h2>", sop.draft_version.body)
 
     def test_can_publish_an_imported_draft(self):
@@ -160,11 +161,24 @@ class ImportUploadTests(TestCase):
         self.assertEqual((first["action"], again["action"]), ("created", "unchanged"))
         self.assertEqual(Sop.objects.count(), 1)
 
-    def test_section_is_detected_from_the_old_number(self):
+    def test_section_is_detected_from_the_number(self):
         data = make_docx(para("Text."), STYLES, NUMBERING)
         r = services.import_upload(self.admin, None, self.upload("5.1.3 Smoking.docx", data))
-        self.assertEqual(r["sop"].number, "5.1")
+        self.assertEqual(r["sop"].number, "5.1.3")
         self.assertEqual(r["sop"].section.number, 5)
+
+    def test_number_from_another_section_is_an_error(self):
+        data = make_docx(para("Text."), STYLES, NUMBERING)
+        with self.assertRaises(RuleError):
+            services.import_upload(self.admin, section(4), self.upload("5.1.3 Smoking.docx", data))
+
+    def test_reimport_matches_a_sog_kept_under_a_formerly_number(self):
+        # A SOG made under the old numbering restart (4.1, Formerly 4.2.10) is still matched, not duplicated.
+        sop = services.create_sop(self.admin, section(4), "Rapid", old_numbers=["4.2.10"])
+        data = make_docx(para("Text."), STYLES, NUMBERING)
+        r = services.import_upload(self.admin, None, self.upload("4.2.10 Rapid.docx", data))
+        self.assertEqual(r["sop"].pk, sop.pk)
+        self.assertEqual(Sop.objects.count(), 1)
 
     def test_no_number_and_no_section_is_an_error(self):
         data = make_docx(para("Text."), STYLES, NUMBERING)

@@ -111,5 +111,5 @@ def search(query, section=None, include_retired=False):
             "snippet": highlight(_snippet(v.search_text, words), words),
             "formerly": info["formerly"],
         })
-    results.sort(key=lambda r: (-r["score"], r["sop"].section.number, r["sop"].sequence))
+    results.sort(key=lambda r: (-r["score"], r["sop"].section.number, r["sop"].sort_key))
     return results[:LIMIT]
