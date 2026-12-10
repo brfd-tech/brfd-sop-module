@@ -57,8 +57,8 @@ class Command(BaseCommand):
         for section_number, title, old, body in SAMPLE_SOPS:
             if Sop.objects.filter(title=title).exists():
                 continue
-            sop = services.create_sop(admin, Section.objects.get(number=section_number), title,
-                                      old_numbers=[old] if old else [])
+            # Phase 1 keeps current numbers, so the sample's number is the SOG number.
+            sop = services.create_sop(admin, Section.objects.get(number=section_number), title, number=old or None)
             draft = sop.draft_version
             services.save_draft(admin, draft, title=title, body=body, requires_signoff=True)
             services.publish(admin, draft)

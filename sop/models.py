@@ -45,6 +45,11 @@ class Sop(models.Model):
     sort_key = models.CharField(max_length=120, db_index=True, editable=False, default="")
     title = models.CharField(max_length=200)
     status = models.CharField(max_length=12, choices=STATUS, default=DRAFT)
+    # Review cycle. These describe the SOG, not a version, so they can change without a new version.
+    owner = models.CharField(max_length=120, blank=True, help_text="Who answers for this SOG's review, "
+                             "for example a division or position.")
+    review_due = models.DateField(null=True, blank=True, help_text="When this SOG is next due for review.")
+    last_reviewed = models.DateField(null=True, blank=True)
     created = models.DateTimeField(auto_now_add=True)
     updated = models.DateTimeField(auto_now=True)
 
@@ -85,6 +90,26 @@ class OldNumber(models.Model):
 
     def __str__(self):
         return self.number
+
+
+class RelatedMemo(models.Model):
+    """A department memo that changed or explains this SOG between revisions (for example memo 2026-50).
+    Readers see it on the SOG page. The memo itself stays where it is published; this is a link."""
+
+    sop = models.ForeignKey(Sop, on_delete=models.CASCADE, related_name="memos")
+    memo_number = models.CharField(max_length=40)
+    title = models.CharField(max_length=200, blank=True)
+    memo_date = models.DateField(null=True, blank=True)
+    url = models.URLField(max_length=500, blank=True)
+    added_by = models.CharField(max_length=20, blank=True)
+    added = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-memo_date", "-memo_number"]
+        constraints = [models.UniqueConstraint(fields=["sop", "memo_number"], name="one_link_per_memo_per_sop")]
+
+    def __str__(self):
+        return f"Memo {self.memo_number}"
 
 
 class Version(models.Model):

@@ -3,6 +3,7 @@ import datetime
 import logging
 import re
 
+from django.conf import settings
 from django.db import IntegrityError, transaction
 from django.db.models import Max
 from django.utils import timezone
@@ -11,7 +12,8 @@ from hubconnect.hubclient import check_access
 from hubconnect.models import Person
 
 from . import fileimport, text
-from .models import (SOG_NUMBER_RE, ActivityLog, OldNumber, Package, PackageItem, PackageSignOff, Part, ReadMark, Section,
+from .models import (SOG_NUMBER_RE, ActivityLog, OldNumber, Package, PackageItem, PackageSignOff, Part, ReadMark,
+                     RelatedMemo, Section,
                      SignOff, SignOffAssignment, Sop, Synonym, Version)
 
 log = logging.getLogger("sop")
@@ -99,6 +101,70 @@ def set_old_numbers(actor, sop, numbers):
             if n not in have:
                 OldNumber.objects.create(sop=sop, number=n)
     log_activity(actor, "old-numbers", sop.number, ", ".join(cleaned))
+
+
+# ---------- review cycle and related memos ----------
+
+def add_months(day, months):
+    """Same day of the month, `months` later; the last day of the month when that day does not exist."""
+    month_index = day.month - 1 + months
+    year, month = day.year + month_index // 12, month_index % 12 + 1
+    for d in (day.day, 30, 29, 28):
+        try:
+            return day.replace(year=year, month=month, day=d)
+        except ValueError:
+            continue
+
+
+def set_review_details(actor, sop, owner, review_due):
+    sop.owner = (owner or "").strip()[:120]
+    sop.review_due = review_due
+    sop.save(update_fields=["owner", "review_due", "updated"])
+    log_activity(actor, "review-details", sop.number,
+                 f"owner {sop.owner or 'not set'}; review due {review_due or 'not set'}")
+
+
+def mark_reviewed(actor, sop, reviewed_on=None):
+    """Record a review with no change to the text, and set the next review date one cycle later."""
+    reviewed_on = reviewed_on or timezone.localdate()
+    sop.last_reviewed = reviewed_on
+    sop.review_due = add_months(reviewed_on, settings.REVIEW_MONTHS)
+    sop.save(update_fields=["last_reviewed", "review_due", "updated"])
+    log_activity(actor, "reviewed", sop.number, f"reviewed {reviewed_on}; next review {sop.review_due}")
+
+
+def reviews_due(within_days=60):
+    """SOGs in use whose review is overdue or due within `within_days`, soonest first."""
+    limit = timezone.localdate() + datetime.timedelta(days=within_days)
+    return (Sop.objects.filter(status=Sop.PUBLISHED, review_due__isnull=False, review_due__lte=limit)
+            .select_related("section").order_by("review_due", "section__number", "sort_key"))
+
+
+MEMO_NUMBER_RE = re.compile(r"^[0-9A-Za-z][0-9A-Za-z.\-/ ]{0,39}$")
+
+
+def add_memo(actor, sop, memo_number, title="", memo_date=None, url=""):
+    memo_number = (memo_number or "").strip()
+    if not MEMO_NUMBER_RE.match(memo_number):
+        raise RuleError("Enter the memo number, for example 2026-50.")
+    url = (url or "").strip()
+    if url and not url.lower().startswith(("https://", "http://")):
+        raise RuleError("The memo link must start with https://")
+    if sop.memos.filter(memo_number=memo_number).exists():
+        raise RuleError(f"Memo {memo_number} is already linked to this SOG.")
+    memo = RelatedMemo.objects.create(sop=sop, memo_number=memo_number, title=(title or "").strip()[:200],
+                                      memo_date=memo_date, url=url[:500],
+                                      added_by=getattr(actor, "employee_id", "") or "")
+    log_activity(actor, "memo-linked", sop.number, f"memo {memo_number}")
+    return memo
+
+
+def remove_memo(actor, sop, memo_id):
+    memo = sop.memos.filter(pk=memo_id).first()
+    if memo is None:
+        raise RuleError("That memo link is not on this SOG.")
+    memo.delete()
+    log_activity(actor, "memo-unlinked", sop.number, f"memo {memo.memo_number}")
 
 
 # ---------- creating and editing ----------
@@ -216,6 +282,8 @@ def publish(actor, version):
         version.save()
         sop.title = version.title
         sop.status = Sop.PUBLISHED
+        if sop.review_due is None:
+            sop.review_due = add_months(version.effective_date or timezone.localdate(), settings.REVIEW_MONTHS)
         sop.save()
         SignOffAssignment.objects.filter(version__sop=sop, closed_at__isnull=True).exclude(version=version) \
             .update(closed_at=now)

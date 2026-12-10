@@ -67,8 +67,16 @@
         <div><dt>Version</dt><dd>{{ version.number }}</dd></div>
         <div><dt>Section</dt><dd>{{ sop.section.number }}</dd></div>
         {% if old_numbers %}<div><dt>Formerly</dt><dd>{{ old_numbers|join:", " }}</dd></div>{% endif %}
+        {% if sop.owner %}<div><dt>Owner</dt><dd>{{ sop.owner }}</dd></div>{% endif %}
+        {% if sop.review_due %}<div><dt>Next review</dt><dd>{{ sop.review_due|date:"M j, Y" }}</dd></div>{% endif %}
       </dl>
     </section>
+    {% if memos %}
+    <section class="card" aria-labelledby="memos">
+      <h2 class="eyebrow" id="memos">Related memos</h2>
+      {% for m in memos %}<div class="list-row"><span class="pill pill-red">{{ m.memo_number }}</span><span class="grow">{% if m.url %}<a href="{{ m.url }}" target="_blank" rel="noopener">{{ m.title|default:"Memo" }}</a>{% else %}{{ m.title|default:"Memo" }}{% endif %}{% if m.memo_date %}<br><span class="muted">{{ m.memo_date|date:"M j, Y" }}</span>{% endif %}</span></div>{% endfor %}
+    </section>
+    {% endif %}
     {% if can_sign %}
     <section class="tile topred" aria-labelledby="signoff" style="padding:22px">
       <p class="eyebrow" id="signoff">Sign off</p>

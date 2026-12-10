@@ -148,6 +148,10 @@ HUB_REDIRECT_URI = os.environ.get("HUB_REDIRECT_URI", "").strip()
 # against the Hub's rank list. Command grants nothing in v1; it is reserved for later.
 COMMAND_RANKS = env_list("SOP_COMMAND_RANKS", "Deputy Fire Chief,Chief of Operations,Chief of Administration,Fire Chief")
 
+# Default review cycle for a SOG, in months. Set on first publish when a SOG has no review date yet.
+# 12 months follows the earlier project decision N2; the cycle itself Requires BRFD verification.
+REVIEW_MONTHS = int(os.environ.get("SOP_REVIEW_MONTHS", "12") or 12)
+
 # Importing a whole folder sends about 160 files in one request. Django's default limit is 100.
 DATA_UPLOAD_MAX_NUMBER_FILES = 300
 
